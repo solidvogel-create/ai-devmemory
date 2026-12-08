@@ -24,7 +24,7 @@ exist yet (M2, M3).
 | AC-M1-06 suite runs with sockets blocked | ✅ | `tests/conftest.py`, `tests/test_no_network.py` |
 | AC-M1-07 `doctor` with exit code on problems | ✅ | `tests/test_doctor.py`, `tests/test_cli.py` |
 | AC-M1-08 coverage ≥ 85 %, Ruff and mypy clean | ✅ | 98 % locally, TEST_REPORT run M1-1 |
-| AC-M1-09 CI green on 9 OS/Python combinations | see TEST_REPORT run M1-2 | recorded after the push |
+| AC-M1-09 CI green on 9 OS/Python combinations | ✅ | run [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640) on `4e378cb`: 9/9 green, 581 passed in every job |
 
 ## What exists
 
@@ -33,7 +33,7 @@ exist yet (M2, M3).
 | Package `ai_devmemory` | 12 modules: `cli`, `service`, `repository`, `projects`, `exchange`, `doctor`, `validation`, `paths`, `models`, `errors`, `environment`, `schema` |
 | Commands | `env`, `init`, `projects`, `add`, `show`, `list`, `update`, `delete`, `restore`, `search`, `export`, `import`, `doctor` |
 | Data model | `schema/v1.sql` frozen as version 1; `schema/v1_fts.sql` optional index |
-| Tests | 581 (580 passed, 1 skipped on Windows without symlink rights), 98 % coverage of `src/` |
+| Tests | 581; locally 580 passed and 1 skipped (no symlink rights on the developer account), in CI 581 passed; coverage 98–99 % |
 | CI | GitHub Actions matrix, actions pinned by SHA, coverage gate 85 % |
 | Docs | all mandatory files current; ADR-0015 to ADR-0018 added |
 

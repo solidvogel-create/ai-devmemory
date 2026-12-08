@@ -33,7 +33,7 @@ Updated: 2026-12-08 (end of M1). IDs are stable; closed items stay with their re
 | OI-20 | Search differs between engines for partial words | FTS5 matches whole words, the LIKE fallback matches substrings (ADR-0016). Prefix search would need an explicit option | M4 |
 | OI-21 | No commands for sessions, links and anchors | Tables exist and are exported/imported; commands come with M2 (sessions) and M4 (links, anchors) | M2, M4 |
 | OI-22 | Backup files of `init --force` accumulate | `memory.db.bak-<timestamp>` is never removed by the tool; a listing/cleanup command belongs to M5 | M5 |
-| OI-23 | Symlink test skipped on Windows | Creating symlinks needs a privilege the developer account does not have; the test runs on Linux and macOS in CI | – |
+| OI-23 | Symlink test skipped on Windows | Creating symlinks needs a privilege the developer account does not have; the test runs on all three operating systems in CI | – |
 | OI-24 | Busy timeout is fixed at 5 s | Long-running writers make others fail with exit code 6; make it configurable if real use shows the need | M3 |
 
 ## Known limitations of the M1 state

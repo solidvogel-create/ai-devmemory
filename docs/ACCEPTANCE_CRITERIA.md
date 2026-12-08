@@ -35,7 +35,7 @@ Changes are recorded in the CHANGELOG.
 | AC-M1-06 | Test suite runs with sockets blocked (proves no network I/O) | autouse fixture in `tests/conftest.py`; `tests/test_no_network.py` |
 | AC-M1-07 | `doctor` reports integrity check, schema version and last-write age; exit code ≠ 0 on problems | `tests/test_doctor.py`, `tests/test_cli.py` (`test_doctor_*`) |
 | AC-M1-08 | Line coverage ≥ 85 % for `src/`; Ruff and mypy strict clean | `docs/TEST_REPORT.md` run M1-1; CI step "Tests with coverage gate" |
-| AC-M1-09 | CI green on all 9 OS/Python combinations (requires push approval) | `docs/TEST_REPORT.md` run M1-2 |
+| AC-M1-09 | CI green on all 9 OS/Python combinations (requires push approval) | `docs/TEST_REPORT.md` run M1-2: [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640), 9/9 green |
 
 ## M2 – Session and context engine
 

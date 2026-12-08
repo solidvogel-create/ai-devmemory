@@ -147,6 +147,29 @@ SQLite probe in `environment.py`, the POSIX-only permission calls and the moving
   neutral synthetic paths and a neutral instruction-shaped sentence
   (`conftest.INSTRUCTION_TEXT`). The tested behaviour is the same.
 
+## Run M1-2, 2026-12-08: GitHub Actions CI (first push of `feature/m1-core`)
+
+**Run:** [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640) · **Commit:** `4e378cb` · **Trigger:** push · **Result: success, 9/9 jobs
+green on the first attempt, no re-runs.** Every job ran install, `ai-devmemory env`,
+`ruff check`, `ruff format --check`, `mypy` and `pytest --cov --cov-fail-under=85`.
+
+| Job | Python | SQLite | pytest | Coverage |
+|---|---|---|---|---|
+| ubuntu-latest | 3.11.18 | 3.46.1 | 581 passed | 99.03 % |
+| ubuntu-latest | 3.12.16 | 3.46.1 | 581 passed | 99.03 % |
+| ubuntu-latest | 3.13.18 | 3.46.1 | 581 passed | 99.03 % |
+| windows-latest | 3.11.9 | 3.45.1 | 581 passed | 98.55 % |
+| windows-latest | 3.12.10 | 3.49.1 | 581 passed | 98.55 % |
+| windows-latest | 3.13.17 | 3.50.4 | 581 passed | 98.55 % |
+| macos-latest | 3.11.9 | 3.45.1 | 581 passed | 99.03 % |
+| macos-latest | 3.12.10 | 3.49.1 | 581 passed | 99.03 % |
+| macos-latest | 3.13.17 | 3.50.4 | 581 passed | 99.03 % |
+
+Values are taken from the job logs (`gh run view 48123837640 --log`). No test was skipped
+in CI: the symlink test also ran on the Windows runners. The `doctor` index check
+(`rank = 1` form) works on all SQLite versions in the matrix (3.45.1 to 3.50.4).
+The CI result of later commits on the pull request is shown on the pull request itself.
+
 ## Not run in M0
 
 | Check | Reason |

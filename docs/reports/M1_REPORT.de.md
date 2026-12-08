@@ -25,7 +25,8 @@ AC-M1-09 (CI) ist in Abschnitt 10 belegt.
 | Wheel in frischer Umgebung | installiert ohne weitere Pakete; `init`, `add`, `search`, `doctor`, `export` laufen |
 
 Der übersprungene Test prüft einen Symlink, der aus dem Datenverzeichnis herausführt. Das
-Windows-Konto darf keine Symlinks anlegen; der Test läuft in der CI unter Linux und macOS.
+lokale Windows-Konto darf keine Symlinks anlegen; in der CI lief der Test auf allen drei
+Betriebssystemen (dort 581 bestanden, 0 übersprungen).
 
 ## 2. Offener Punkt vor der Abnahme: Zusatzanforderungen aus der ChatGPT-Abnahme
 
@@ -68,7 +69,7 @@ Anker existieren bereits und werden von Export und Import mitgeführt.
 | AC-M1-06 | Testlauf mit gesperrten Sockets | ✅ | `tests/conftest.py`, `tests/test_no_network.py` |
 | AC-M1-07 | `doctor` mit Exit-Code bei Problemen | ✅ | `tests/test_doctor.py`, `tests/test_cli.py` |
 | AC-M1-08 | Coverage ≥ 85 %, Ruff und mypy sauber | ✅ | 98,41 %, `docs/TEST_REPORT.md` Lauf M1-1 |
-| AC-M1-09 | CI grün auf 9 Kombinationen | siehe Abschnitt 10 | `docs/TEST_REPORT.md` Lauf M1-2 |
+| AC-M1-09 | CI grün auf 9 Kombinationen | ✅ | Lauf 48123837640: 9/9 grün, je 581 bestanden |
 
 ## 5. Architekturentscheidungen in M1 (`docs/DECISIONS.md`)
 
@@ -167,7 +168,31 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 
 ## 10. Git-Status und GitHub-Links
 
-Wird nach dem Push ergänzt: Commits, Pull Request und CI-Ergebnisse.
+- Repository: https://github.com/solidvogel-create/ai-devmemory
+- Branch `feature/m1-core`, Basis `main` @ `a91d5bf` (Merge von PR #1). Kein Force-Push,
+  kein Merge von M1.
+- Pull Request gegen `main`: der zu diesem Branch gehörende PR (#2) in der PR-Liste des
+  Repositorys; er zeigt auch die CI-Ergebnisse späterer Commits.
+
+| Commit | Inhalt |
+|---|---|
+| `bf9d2c7` | Schema v1 eingefroren; Speicher-, Validierungs- und Projektschicht |
+| `7e1bf33` | Einträge, Suche, Export/Import, `doctor`, CLI |
+| `c28bafa` | Testsuite mit Golden Files, Nebenläufigkeit, Netzwerk-Sperre |
+| `aaf252a` | Actions per Commit-SHA, Coverage-Schwelle in der CI |
+| `4e378cb` | Dokumentation: ADRs 0015–0018, Architektur, Status, Testbericht, dieser Bericht |
+| folgender Commit | CI-Ergebnis des ersten Laufs in den Dokumenten festgehalten |
+
+**CI-Lauf [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640)** auf `4e378cb` (Push): 9/9 Jobs erfolgreich im ersten Versuch, keine
+Wiederholung.
+
+| Betriebssystem | Python 3.11 | Python 3.12 | Python 3.13 |
+|---|---|---|---|
+| Ubuntu | 581 bestanden, 99,03 % | 581 bestanden, 99,03 % | 581 bestanden, 99,03 % |
+| Windows | 581 bestanden, 98,55 % | 581 bestanden, 98,55 % | 581 bestanden, 98,55 % |
+| macOS | 581 bestanden, 99,03 % | 581 bestanden, 99,03 % | 581 bestanden, 99,03 % |
+
+SQLite-Versionen in der Matrix: 3.45.1 bis 3.50.4, alle mit FTS5.
 
 ## 11. Nächste Schritte
 
