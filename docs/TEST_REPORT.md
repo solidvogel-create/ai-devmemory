@@ -207,6 +207,13 @@ The push run 48125059350 on `d09fdff` (before this change) ended with 7 jobs pas
 2 macOS jobs cancelled by the runner infrastructure; the pull-request run 48125077772 on
 the same commit passed 9/9. That push trigger no longer exists for feature branches.
 
+**CI after the fix:** pull-request run
+[48130036779](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48130036779)
+on `297852a`: 9/9 jobs passed, **603 passed** in every job, coverage 99.03 % (Ubuntu,
+macOS) and 98.55 % (Windows). Attempt 1 passed 8 jobs; `macos-latest / Python 3.12` was
+cancelled before it started ("The job was not acquired by Runner of type hosted"), and
+only that job was run again in attempt 2. No test was changed between the attempts.
+
 The extended scanner found one real hit while it was being written: a literal noreply
 address in the new test itself. It is now assembled at runtime.
 

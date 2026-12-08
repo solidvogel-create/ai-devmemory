@@ -200,7 +200,7 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 | `4e378cb` | Dokumentation: ADRs 0015–0018, Architektur, Status, Testbericht, dieser Bericht |
 | `d09fdff` | CI-Ergebnis des ersten Laufs in den Dokumenten festgehalten |
 | `2a957d1` | Zusatzanforderungen der M0-Abnahme: Trigger, Scanner, Historienprüfung, CI einmal je Änderung |
-| folgender Commit | Adress-Test lässt den Wegwerf-Merge-Commit von PR-Läufen aus |
+| `297852a` | Adress-Test lässt den Wegwerf-Merge-Commit von PR-Läufen aus |
 
 **CI-Lauf [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640)** auf `4e378cb` (Push): 9/9 Jobs erfolgreich im ersten Versuch, keine
 Wiederholung.
@@ -215,7 +215,10 @@ Die Tabelle zeigt den Stand `4e378cb`. Der erste Lauf nach den Zusatzanforderung
 (48126745812 auf `2a957d1`) schlug fehl: Der neue Adress-Test meldete den Merge-Commit,
 den GitHub nur für PR-Läufe erzeugt und mit der Hauptadresse des Kontos versieht. Der
 Test lässt jetzt genau diesen Commit aus; die Prüfung der echten Historie ist unverändert.
-Das Ergebnis des Folgelaufs steht im Pull Request.
+Folgelauf [48130036779](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48130036779)
+auf `297852a`: 9/9 Jobs erfolgreich, je 603 bestanden, Abdeckung 99,03 % (Ubuntu, macOS)
+und 98,55 % (Windows). Ein macOS-Job wurde im ersten Versuch von GitHub mangels Runner
+abgebrochen, bevor er startete; nur dieser Job wurde wiederholt.
 
 SQLite-Versionen in der Matrix: 3.45.1 bis 3.50.4, alle mit FTS5.
 
