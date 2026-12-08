@@ -41,7 +41,8 @@ SECRET_PATTERNS = {
     "github token": re.compile(r"\bgh[pousr]_" + r"[A-Za-z0-9]{36,}\b"),
     "openai-style key": re.compile(r"\bsk-" + r"[A-Za-z0-9_-]{20,}\b"),
     "aws access key": re.compile(r"\bAKIA" + r"[0-9A-Z]{16}\b"),
-    "windows user path": re.compile(r"[A-Za-z]:\\" + r"Users\\[^\\\s]+", re.IGNORECASE),
+    # Placeholders such as C:\Users\<you>\ are allowed; real user names are not.
+    "windows user path": re.compile(r"[A-Za-z]:\\" + r"Users\\[^\\\s<]+", re.IGNORECASE),
     "posix home path": re.compile(r"/(?:home|Users)/" + r"[a-z][a-z0-9_-]+/", re.IGNORECASE),
 }
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -84,6 +85,28 @@ def test_no_secrets_private_emails_or_machine_paths() -> None:
             if not match.lower().endswith(ALLOWED_EMAIL_DOMAINS):
                 findings.append(f"{relative}: e-mail address")
     assert findings == []
+
+
+@pytest.mark.parametrize(
+    ("label", "sample"),
+    [
+        ("private key", "-----BEGIN " + "RSA PRIVATE KEY-----"),
+        ("github token", "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"),
+        ("openai-style key", "sk-" + "synthetic0000000000000000"),
+        ("aws access key", "AKIA" + "SYNTHETIC0000000"),
+        ("windows user path", "C:\\" + "Users\\alice\\project"),
+        ("posix home path", "/home/" + "alice/project"),
+    ],
+)
+def test_secret_patterns_detect_synthetic_samples(label: str, sample: str) -> None:
+    """The scanner must actually catch what it claims to catch (no false sense of safety)."""
+    assert SECRET_PATTERNS[label].search(sample)
+
+
+def test_placeholder_paths_and_example_emails_allowed() -> None:
+    assert not SECRET_PATTERNS["windows user path"].search("C:\\" + "Users\\<you>\\OpenSource")
+    assert "dev@example.com".endswith(ALLOWED_EMAIL_DOMAINS)
+    assert not ("someone" + "@" + "private-mail.test").endswith(ALLOWED_EMAIL_DOMAINS)
 
 
 def test_roadmap_lists_all_milestones() -> None:
