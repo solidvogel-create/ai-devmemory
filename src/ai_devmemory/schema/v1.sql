@@ -25,6 +25,14 @@ CREATE TABLE project (
     updated_at  TEXT NOT NULL
 );
 
+-- Exactly one project per database. A second row, also through INSERT OR REPLACE,
+-- is refused; RAISE(ABORT) is not affected by the conflict clause of the statement.
+CREATE TRIGGER project_single BEFORE INSERT ON project
+WHEN (SELECT count(*) FROM project) >= 1
+BEGIN
+    SELECT RAISE(ABORT, 'a database holds exactly one project');
+END;
+
 -- A working session of one AI client (or a human) on the project.
 CREATE TABLE session (
     id         TEXT PRIMARY KEY,
@@ -122,6 +130,15 @@ BEGIN
     SELECT RAISE(ABORT, 'entry_revision is append-only');
 END;
 
+-- INSERT OR REPLACE removes the old row without firing the DELETE trigger (unless
+-- recursive triggers are on), so an existing key is refused before the insert.
+CREATE TRIGGER entry_revision_no_replace BEFORE INSERT ON entry_revision
+WHEN EXISTS (SELECT 1 FROM entry_revision
+             WHERE entry_id = NEW.entry_id AND version = NEW.version)
+BEGIN
+    SELECT RAISE(ABORT, 'entry_revision is append-only');
+END;
+
 -- Append-only audit log of write operations. Also feeds the health check
 -- ("last successful write", ADR-0007) so that capture failures cannot stay silent.
 CREATE TABLE event_log (
@@ -141,6 +158,12 @@ BEGIN
 END;
 
 CREATE TRIGGER event_log_no_delete BEFORE DELETE ON event_log
+BEGIN
+    SELECT RAISE(ABORT, 'event_log is append-only');
+END;
+
+CREATE TRIGGER event_log_no_replace BEFORE INSERT ON event_log
+WHEN EXISTS (SELECT 1 FROM event_log WHERE seq = NEW.seq)
 BEGIN
     SELECT RAISE(ABORT, 'event_log is append-only');
 END;

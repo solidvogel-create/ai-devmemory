@@ -27,6 +27,16 @@ All notable changes are documented here. Format based on
   no-network guard and a source scan. Coverage gate of 85 % in CI.
 - ADR-0015 to ADR-0018.
 
+### Added (M1, requirements from the external M0 review)
+- Database triggers: history tables refuse `INSERT OR REPLACE` on an existing key; a
+  database refuses a second project.
+- Secret scanning: 7 more patterns for the repository scan, 6 more for the write-time
+  warning, and a scan of the whole Git history; a test pins the commits that carry a
+  personal author address.
+- Test with a simulated SQLite build without FTS5.
+- CI runs once per change (pull requests through `pull_request`, `main` through `push`)
+  and checks out the full history.
+
 ### Changed (M1)
 - `schema/v1_draft.sql` became `schema/v1.sql`. Against the draft: the anchor path check
   rejects only whole `..` segments (OI-17); the shape of `event_log.action` is checked by

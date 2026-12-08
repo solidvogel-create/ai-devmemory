@@ -357,6 +357,11 @@ database at all.
 - Two corrections against the draft before the freeze: the anchor path CHECK now rejects
   only whole `..` segments (OI-17), and `event_log.action` is bounded in shape by the
   database while the vocabulary lives in the application.
+- Added before the freeze, after the external M0 review: `BEFORE INSERT` triggers refuse
+  an existing key in `entry_revision` and `event_log` (`INSERT OR REPLACE` would bypass
+  the delete triggers), and a trigger refuses a second row in `project`.
+- "Frozen" takes effect when M1 is merged into `main`. Until then the file may still be
+  corrected on the M1 branch, because no database of that version exists outside tests.
 
 ### Alternatives Considered
 - **One script with the FTS table inside.** *Why not*: fails on builds without FTS5.

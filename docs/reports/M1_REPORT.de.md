@@ -20,22 +20,40 @@ AC-M1-09 (CI) ist in Abschnitt 10 belegt.
 | `ruff check .` | bestanden |
 | `ruff format --check .` | bestanden |
 | `mypy` (strict, `src` + `tests`) | keine Fehler in 30 Dateien |
-| `pytest --cov --cov-fail-under=85` | 580 bestanden, 1 übersprungen, 0 fehlgeschlagen |
+| `pytest --cov --cov-fail-under=85` | 601 bestanden, 1 übersprungen, 0 fehlgeschlagen (Stand nach den Zusatzanforderungen, Abschnitt 2) |
 | Coverage von `src/` (Zeilen + Zweige) | 98,41 % (Schwelle 85 %) |
 | Wheel in frischer Umgebung | installiert ohne weitere Pakete; `init`, `add`, `search`, `doctor`, `export` laufen |
 
 Der übersprungene Test prüft einen Symlink, der aus dem Datenverzeichnis herausführt. Das
 lokale Windows-Konto darf keine Symlinks anlegen; in der CI lief der Test auf allen drei
-Betriebssystemen (dort 581 bestanden, 0 übersprungen).
+Betriebssystemen (dort ohne übersprungene Tests).
 
-## 2. Offener Punkt vor der Abnahme: Zusatzanforderungen aus der ChatGPT-Abnahme
+## 2. Zusatzanforderungen aus der unabhängigen ChatGPT-M0-Abnahme
 
-Der Auftrag verweist auf „zusätzliche Anforderungen aus der unabhängigen
-ChatGPT-Abnahme". Diese Anforderungen lagen nicht vor: nicht im Auftragstext, nicht im
-Repository und nicht als Kommentar oder Review an PR #1. M1 wurde deshalb gegen die
-Masteranweisung und die Abnahmekriterien AC-M1-01 bis AC-M1-09 gebaut. Sobald die Liste
-vorliegt, wird sie Punkt für Punkt gegen diesen Stand geprüft; fehlende Punkte werden
-vor dem Merge ergänzt (OI-19).
+Die neun Anforderungen gingen nach dem ersten M1-Push ein. Jede wurde gegen den Stand
+geprüft; umgesetzt wurde nur, was tatsächlich fehlte. Fünf waren bereits erfüllt, vier
+brauchten Ergänzungen. Die Testnamen stehen in `docs/ACCEPTANCE_CRITERIA.md` (RQ-01 bis
+RQ-09), die Messwerte in `docs/TEST_REPORT.md`, Lauf M1-3.
+
+| Nr. | Anforderung | Ergebnis der Prüfung | Nachweis | Offene Einschränkung |
+|---|---|---|---|---|
+| 1 | Append-only-Historie gegen `INSERT OR REPLACE` absichern | **Lücke bestätigt und geschlossen.** Vorher überschrieb `INSERT OR REPLACE` Revisionen und Audit-Einträge ohne Fehler | neue Trigger `entry_revision_no_replace`, `event_log_no_replace`; 5 neue Tests in `test_schema.py` | Trigger schützen vor fehlerhaftem SQL, nicht vor jemandem mit Schreibzugriff auf die Datei |
+| 2 | Ein Projekt pro Datenbank erzwingen | **Lücke bestätigt und geschlossen.** Vorher wurde ein zweites Projekt angenommen | neuer Trigger `project_single`; 6 neue Tests | Löschen der Projektzeile wird nicht verhindert, aber als Speicherfehler gemeldet |
+| 3 | Atomare Transaktionen für Eintrag, Revision, Audit-Ereignis | bereits erfüllt | Rollback-Test für Anlegen, Ändern, Löschen; 4 weitere Tests | keine |
+| 4 | Parallele Schreibzugriffe mit Regressionstests | bereits erfüllt | 4 Prozesse gleichzeitig: 80 neue Einträge, 20 Änderungen an einem Eintrag, nichts verloren | feste Wartezeit 5 s (OI-24) |
+| 5 | FTS5 und LIKE-Ersatz vollständig testen | bereits erfüllt; **ergänzt** um einen Test mit simuliertem SQLite ohne FTS5 | 85 Suchtests auf beiden Wegen; 1 neuer Test | kein CI-Rechner hat ein echtes SQLite ohne FTS5 |
+| 6 | Secret-Scanner verbessern, Git-Historie gesondert prüfen | **ergänzt:** 13 statt 6 Muster im Repository-Scan, 10 statt 4 in der Warnung beim Speichern, neuer Scan der gesamten Historie | Historie (22 Commits) ohne Fund; 9 neue Tests | erkennt nur bekannte Formate; 7 alte Commits tragen eine private Autor-Adresse (siehe unten) |
+| 7 | Actions auf vollständige, verifizierte Commit-SHAs pinnen | bereits erfüllt | 40-stellige SHAs; GitHub meldet beide Commits als signaturgeprüft | Runner-Images und Entwicklungswerkzeuge sind nicht gepinnt |
+| 8 | Doppelte CI-Ausführungen vermeiden | **geändert:** ein Lauf je Änderung | `push` nur noch für `main`, Branches über `pull_request` | Branches ohne Pull Request werden nicht von der CI geprüft |
+| 9 | Destruktive Operationen nur mit expliziter Freigabe | bereits erfüllt | `delete` ist umkehrbar; `--force` ist ausdrücklich und sichert vorher; `import` überschreibt nie; kein Force-Push, kein Merge ohne Freigabe | das Programm kann nichts endgültig löschen |
+
+**Befund aus der Historienprüfung, Entscheidung nötig:** Der Merge-Commit von PR #1
+(`a91d5bf`) trägt Ihre private E-Mail-Adresse als Autor, weil GitHub beim Merge über die
+Weboberfläche die Hauptadresse des Kontos einsetzt. Zusammen mit den sechs ersten Commits
+sind es sieben. Ändern ließe sich das nur durch Umschreiben von `main` (Force-Push, nicht
+vorgesehen). Damit der Merge von PR #2 nicht einen achten erzeugt, sollte vorher in den
+GitHub-E-Mail-Einstellungen „Keep my email addresses private" aktiviert werden (OI-10).
+Ein neuer Test schlägt sonst auf `main` fehl.
 
 ## 3. Umgesetzter Funktionsumfang
 
@@ -50,7 +68,7 @@ vor dem Merge ergänzt (OI-19).
 | Export | JSON (`format_version` 1, vollständig und byte-identisch wiederholbar) und Markdown (lesbar, aktuelle Einträge) |
 | Import | JSON-Export in ein **neues** Projekt; vollständige Prüfung vor dem ersten Schreibzugriff |
 | Zustandsprüfung | `doctor`: Schema-Version, Integritätsprüfung, Fremdschlüssel, Suchindex gegen Datenbestand, Anzahl Einträge, Alter des letzten Schreibvorgangs; Exit-Code 1 bei Problemen |
-| Automatisierte Tests | 581 Tests in 14 Dateien, siehe Abschnitt 6 |
+| Automatisierte Tests | 602 Tests in 14 Dateien, siehe Abschnitt 6 |
 
 Bewusst **nicht** in M1 (spätere Meilensteine laut Masteranweisung): Sitzungen und
 Kontextpakete (M2), MCP und Tool-Anbindung (M3), Verknüpfungen, Code-Anker und Obsidian
@@ -88,10 +106,10 @@ den Wortschatz die Anwendung.
 
 | Datei | Tests | Inhalt |
 |---|---|---|
-| `test_schema.py` | 53 | Regeln und Trigger des Schemas |
+| `test_schema.py` | 64 | Regeln und Trigger des Schemas, Schutz gegen `INSERT OR REPLACE`, ein Projekt je Datenbank |
 | `test_paths.py` | 65 | Projektnamen, Datenverzeichnis je Betriebssystem, Pfadausbruch |
 | `test_validation.py` | 68 | Texte, Art/Status, Tags, Zeitstempel, Kennungen |
-| `test_projects.py` | 24 | Anlegen, Neustart mit Sicherung, defekte und neuere Datenbanken |
+| `test_projects.py` | 25 | Anlegen, Neustart mit Sicherung, defekte und neuere Datenbanken, SQLite ohne FTS5 (simuliert) |
 | `test_service.py` | 46 | Einträge, Historie, Versionskonflikte, Rollback |
 | `test_search.py` | 85 | Rangfolge, beide Suchwege, 26 feindliche Abfragen |
 | `test_exchange.py` | 87 | Golden Files, Rundlauf, 65 manipulierte und 9 defekte Importdateien |
@@ -101,7 +119,7 @@ den Wortschatz die Anwendung.
 | `test_no_network.py` | 16 | Socket-Sperre, Quelltextprüfung auf Netzwerk-, Prozess- und Ausführungsfunktionen |
 | `test_hostile_input.py` | 49 | SQL-, Markup- und Unicode-Grenzfälle, 10-MB-Text |
 | `test_package.py` | 8 | Version, keine Laufzeitabhängigkeiten |
-| `test_repository_hygiene.py` | 27 | Pflichtdokumente, keine Zugangsdaten, E-Mails, Rechnerpfade, Datenbankdateien |
+| `test_repository_hygiene.py` | 36 | Pflichtdokumente, keine Zugangsdaten, E-Mails, Rechnerpfade, Datenbankdateien; Prüfung der gesamten Git-Historie |
 
 Sicherheitsprüfungen im Einzelnen:
 
@@ -158,7 +176,6 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 
 | Risiko oder Grenze | Einordnung |
 |---|---|
-| Zusatzanforderungen der ChatGPT-Abnahme unbekannt (OI-19) | vor dem Merge zu klären |
 | LIKE-Ersatz nur mit abgeschaltetem Index getestet, nicht auf einem SQLite ohne FTS5 | alle CI-Rechner liefern FTS5 mit |
 | FTS5 findet ganze Wörter, LIKE auch Wortteile (OI-20) | dokumentiert, getestet |
 | Warnung vor Zugangsdaten kennt vier Muster und blockiert nicht | Heuristik, dokumentiert |

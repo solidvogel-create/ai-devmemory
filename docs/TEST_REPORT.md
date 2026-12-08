@@ -170,6 +170,32 @@ in CI: the symlink test also ran on the Windows runners. The `doctor` index chec
 (`rank = 1` form) works on all SQLite versions in the matrix (3.45.1 to 3.50.4).
 The CI result of later commits on the pull request is shown on the pull request itself.
 
+## Run M1-3, 2026-12-08: additional requirements from the external M0 review
+
+**Probe before any change** (in-memory database with schema v1 as pushed in `4e378cb`):
+a second `INSERT INTO project` was accepted; `INSERT OR REPLACE` overwrote an existing
+`entry_revision` row and an existing `event_log` row without any error. Both gaps were
+real. After the change the same statements fail with `IntegrityError` and the rows are
+unchanged (see the tests below).
+
+**Local gates after the change** (same environment as run M1-1):
+
+| Command | Result |
+|---|---|
+| `ruff check .` / `ruff format --check .` | passed |
+| `mypy` | Success: no issues found in 30 source files |
+| `pytest --cov --cov-fail-under=85` | **601 passed, 1 skipped**, 0 failed; coverage **98.41 %** |
+| `gh api repos/actions/checkout/commits/11d5960a…` and `…/setup-python/commits/a26af69b…` | both `verification.verified = true`, reason `valid` |
+| Git history scan with the extended patterns (22 commits before this change) | no credential pattern, no private e-mail address and no machine path in any added line |
+| Commit metadata | 7 commits carry a personal author address: the 6 initial commits on `main` and the merge commit of PR #1 (`a91d5bf`); all 15 other commits use the noreply address |
+
+New tests (21): `test_schema.py` 53 → 64, `test_repository_hygiene.py` 27 → 36,
+`test_projects.py` 24 → 25; `test_validation.py` checks 10 instead of 4 warning patterns.
+Total 602.
+
+The extended scanner found one real hit while it was being written: a literal noreply
+address in the new test itself. It is now assembled at runtime.
+
 ## Not run in M0
 
 | Check | Reason |

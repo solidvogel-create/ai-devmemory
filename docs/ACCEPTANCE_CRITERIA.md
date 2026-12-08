@@ -37,6 +37,23 @@ Changes are recorded in the CHANGELOG.
 | AC-M1-08 | Line coverage ≥ 85 % for `src/`; Ruff and mypy strict clean | `docs/TEST_REPORT.md` run M1-1; CI step "Tests with coverage gate" |
 | AC-M1-09 | CI green on all 9 OS/Python combinations (requires push approval) | `docs/TEST_REPORT.md` run M1-2: [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640), 9/9 green |
 
+### Additional requirements from the external M0 review (received 2026-12-08)
+
+Checked against the M1 state when they arrived. "Already met" means no code change was
+needed; "added" names what was missing.
+
+| ID | Requirement | State | Evidence and tests | Remaining limitation |
+|---|---|---|---|---|
+| RQ-01 | Append-only history also holds against `INSERT OR REPLACE` | **added**: triggers `entry_revision_no_replace`, `event_log_no_replace` | `test_history_cannot_be_overwritten_by_conflict_clauses` (4 statement forms), `test_history_still_accepts_new_rows`, existing `test_revision_history_is_append_only`, `test_event_log_is_append_only` | Protects against faulty or careless SQL. Someone with write access to the file can drop the triggers; that needs signed backups (OI-06) |
+| RQ-02 | One project per database is enforced | **added**: trigger `project_single` | `test_database_holds_exactly_one_project` (3 statement forms × same/other id), `test_import_never_overwrites` | Deleting the project row is not blocked; such a database is reported as a storage error (`test_database_without_project_row_is_a_storage_error`) |
+| RQ-03 | Entry, revision and audit event are written atomically | already met (ADR-0017) | `test_failed_write_rolls_back_completely` (add, update, delete), `test_update_writes_revision_and_event`, `test_duplicate_id_is_rejected_by_the_database`, `test_build_database_failure_leaves_nothing_behind`, `test_failed_restart_keeps_the_existing_project` | – |
+| RQ-04 | Parallel writers covered by regression tests | already met | `tests/test_concurrency.py` (4 processes: 80 new entries with updates; 20 updates of one entry, none lost), `test_two_connections_see_each_other`, `test_stale_write_is_detected_in_the_database`, `test_expected_version_guards_against_lost_updates` | Waiting time fixed at 5 s (OI-24) |
+| RQ-05 | FTS5 and LIKE fallback fully tested | already met; **added** a simulated SQLite build without FTS5 | `tests/test_search.py` (85 tests on both engines), `test_sqlite_build_without_fts5_is_fully_usable`, `test_fts_can_be_switched_off`, `test_migrate_adds_the_index_to_an_existing_database`, `test_inconsistent_search_index_is_reported` | No CI runner has a real SQLite without FTS5; the missing capability is simulated at the probe |
+| RQ-06 | Better secret scanner; Git history checked separately | **added**: 7 more patterns in the repository scan (13 in total) and 6 more in the write-time warning (10); new history scan | `test_secret_patterns_detect_synthetic_samples` (13 samples), `test_git_history_contains_no_secrets`, `test_no_new_commit_exposes_a_personal_address`, `test_secret_warnings_name_the_pattern_but_never_the_secret` | Pattern matching finds known formats only. 7 old commits carry a personal author address in their metadata (OI-10); the test pins that list so it cannot grow |
+| RQ-07 | GitHub Actions pinned to full, verified commit SHAs | already met (done in M1 before the requirement arrived) | `.github/workflows/ci.yml`: 40-character SHAs of `actions/checkout` v4.4.0 and `actions/setup-python` v5.6.0; GitHub reports both commits as signature-verified (checked with `gh api`, TEST_REPORT run M1-3) | The runner images and `pip` packages of the dev tools are not pinned |
+| RQ-08 | No duplicate CI runs | **added**: `push` only for `main`, `pull_request` for branches, one concurrency group per pull request | `.github/workflows/ci.yml`; run counts in TEST_REPORT run M1-3 | A feature branch without a pull request is not tested by CI |
+| RQ-09 | Destructive operations only with explicit approval | already met | Tool: `delete` is a soft delete with `restore`; `init --force` and `export --force` are explicit and `init --force` keeps a backup; `import` never overwrites (`test_soft_delete_and_restore`, `test_force_keeps_the_old_database_as_backup`, `test_init_refuses_existing_project_without_force`, `test_import_never_overwrites`, `test_export_and_import`). Process: AGENTS.md rule 9 (no push, merge, tag or publish without approval); no force-push was used | The tool has no hard delete at all; removing data for good means deleting files by hand |
+
 ## M2 – Session and context engine
 
 | ID | Criterion |

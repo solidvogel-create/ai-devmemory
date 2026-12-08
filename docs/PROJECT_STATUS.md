@@ -33,7 +33,7 @@ exist yet (M2, M3).
 | Package `ai_devmemory` | 12 modules: `cli`, `service`, `repository`, `projects`, `exchange`, `doctor`, `validation`, `paths`, `models`, `errors`, `environment`, `schema` |
 | Commands | `env`, `init`, `projects`, `add`, `show`, `list`, `update`, `delete`, `restore`, `search`, `export`, `import`, `doctor` |
 | Data model | `schema/v1.sql` frozen as version 1; `schema/v1_fts.sql` optional index |
-| Tests | 581; locally 580 passed and 1 skipped (no symlink rights on the developer account), in CI 581 passed; coverage 98–99 % |
+| Tests | 602; locally 601 passed and 1 skipped (no symlink rights on the developer account); coverage 98–99 % |
 | CI | GitHub Actions matrix, actions pinned by SHA, coverage gate 85 % |
 | Docs | all mandatory files current; ADR-0015 to ADR-0018 added |
 
@@ -43,12 +43,17 @@ exist yet (M2, M3).
   and are carried by export/import (M2, M4).
 - No context packs, no MCP server, no hooks (M2, M3). No backup/restore command (M5):
   `export`/`import` is the way to move a project today.
-- The additional requirements from the external M0 review were not available in the
-  repository or the pull request when M1 was implemented (OI-19).
+
+## Additional requirements from the external M0 review
+
+Received after the first M1 push and checked one by one (OI-19): 5 of 9 were already
+met, 4 needed additions, all done. Table with evidence, tests and limitations:
+[ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md#additional-requirements-from-the-external-m0-review-received-2026-12-08).
 
 ## Next step
 
-Review of M1 by the maintainer, then merge of the M1 pull request. After that M2
+Independent acceptance review of M1, then merge of the M1 pull request. Before the
+merge: switch on "Keep my email addresses private" on GitHub (OI-10). After that M2
 (session and context engine), see
 [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md#m2--session-and-context-engine).
 

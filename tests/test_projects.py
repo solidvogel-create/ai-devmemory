@@ -179,6 +179,23 @@ def test_fts_can_be_switched_off(
         assert not repository.has_fts(connection)
 
 
+def test_sqlite_build_without_fts5_is_fully_usable(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Simulates a SQLite build that lacks FTS5: the capability probe reports "no"."""
+    monkeypatch.setattr(projects, "sqlite_supports", lambda statement: False)
+    assert projects.fts_wanted() is False
+    projects.init_project(home, "plain")
+    with closing(projects.open_project(home, "plain")) as connection:
+        assert not repository.has_fts(connection)
+        service = MemoryService(connection)
+        entry = service.add_entry("note", "Stored without index", "zebra")
+        service.update_entry(entry.id, body="giraffe")
+        hits = service.search("giraffe")
+        assert [(hit.engine, hit.entry.id) for hit in hits] == [("like", entry.id)]
+        assert service.search("zebra") == []
+
+
 def test_fts_is_used_when_available(make_service: ServiceFactory) -> None:
     if not projects.fts_wanted():
         pytest.skip("this SQLite build has no FTS5")

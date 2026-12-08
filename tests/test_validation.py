@@ -154,6 +154,12 @@ def test_secret_warnings_name_the_pattern_but_never_the_secret() -> None:
         "GitHub token": "gh" + "p_" + "a" * 36,
         "API key (sk-...)": "s" + "k-" + "b" * 24,
         "AWS access key": "AK" + "IA" + "C" * 16,
+        "GitHub fine-grained token": "github" + "_pat_" + "d" * 30,
+        "Slack token": "xo" + "xb-" + "1234567890-abcdef",
+        "Google API key": "AI" + "za" + "e" * 35,
+        "Stripe live key": "sk" + "_live_" + "f" * 24,
+        "JSON Web Token": ".".join(["ey" + "J" + "g" * 12, "ey" + "J" + "h" * 12, "i" * 12]),
+        "password in a URL": "postgres://app:" + "s3cretvalue" + "@db.invalid/x",
     }
     for label, sample in samples.items():
         warnings = v.secret_warnings("harmless title", f"token: {sample}")

@@ -77,14 +77,14 @@ export/import, but get their commands in M2 and M4.
 | Table | Purpose | Key invariants (DB-enforced) |
 |---|---|---|
 | `meta` | Schema version and settings | `schema_version` row |
-| `project` | The single project in this file | slug `[a-z0-9-]{1,64}`, name ≤ 200 |
+| `project` | The single project in this file | slug `[a-z0-9-]{1,64}`, name ≤ 200; a second row is refused (trigger) |
 | `session` | One working session of a client/model | client ≤ 100 chars |
 | `entry` | Typed record | kind ∈ 9 kinds; status ∈ 11 states; title 1–200; body ≤ 64 KiB; priority 0–3 |
 | `entry_tag` | Tags | `[a-z0-9_.-]{1,50}` |
 | `entry_link` | Typed relations | relation ∈ 6 kinds; no self-links; FK to both ends |
 | `entry_anchor` | Link to a project file + SHA-256 | relative POSIX path, no `..` segment, no drive or absolute paths; hash is 64 lowercase hex |
-| `entry_revision` | Full JSON snapshot per version | JSON valid; **append-only** (triggers) |
-| `event_log` | Audit trail of writes | **append-only** (triggers); action is lower-case letters/underscore, ≤ 30 |
+| `entry_revision` | Full JSON snapshot per version | JSON valid; **append-only** (triggers against update, delete and `INSERT OR REPLACE`) |
+| `event_log` | Audit trail of writes | **append-only** (triggers against update, delete and `INSERT OR REPLACE`); action is lower-case letters/underscore, ≤ 30 |
 | `entry_fts` | FTS5 external-content index (optional, `v1_fts.sql`) | synced by triggers; keyed by `entry.seq`; rebuildable |
 
 **Kinds:** requirement, decision, task, bug, rule (security and development rules,

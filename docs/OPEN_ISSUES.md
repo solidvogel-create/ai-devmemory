@@ -6,10 +6,10 @@ Updated: 2026-12-08 (end of M1). IDs are stable; closed items stay with their re
 
 | ID | Question | Recommendation | Blocking |
 |---|---|---|---|
-| OI-10 | **Commit author e-mail.** ✅ Resolved 2026-12-08: the maintainer chose the GitHub noreply address. The repository-local Git identity uses it, and all unpushed M0 commits were rewritten with it. Remaining: the 6 commits already on `origin/main` still carry the personal address; changing them would require a force-push to `main` (not planned). | Optional: enable "Block command line pushes that expose my email" in GitHub e-mail settings | – |
+| OI-10 | **Commit author e-mail.** ✅ Resolved 2026-12-08: the maintainer chose the GitHub noreply address. The repository-local Git identity uses it, and all unpushed M0 commits were rewritten with it. Remaining: the 6 commits already on `origin/main` still carry the personal address; changing them would require a force-push to `main` (not planned). **New 2026-12-08:** the merge commit of PR #1 (`a91d5bf`), created by GitHub's merge button, also carries the personal address, because GitHub uses the account's primary address for web merges. A test now pins these 7 commits so the list cannot grow unnoticed | Before merging PR #2: enable "Keep my email addresses private" in the GitHub e-mail settings, otherwise the next merge commit carries the personal address again (and the new test fails on `main`) | M1 merge |
 | OI-11 | Push `feature/m0-foundation` and open a PR | ✅ Resolved 2026-12-08: pushed after approval; merged as [PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1) after the maintainer's approval | – |
 | OI-12 | Enable GitHub private vulnerability reporting | Yes (repository settings) | No |
-| OI-19 | **Additional M1 requirements from the external M0 review.** The M1 order refers to them, but they were not in the repository, the pull request or the order itself. M1 was built against the master brief and AC-M1-01 to AC-M1-09 | Send the list; it will be checked against M1 and missing points added before the merge | M1 merge |
+| OI-19 | **Additional M1 requirements from the external M0 review.** ✅ Resolved 2026-12-08: the nine requirements arrived after the first M1 push and were checked one by one. Five were already met, four needed additions (history safe against `INSERT OR REPLACE`, one project per database, secret scanner with Git history scan, single CI run). Evidence per requirement: [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md#additional-requirements-from-the-external-m0-review-received-2026-12-08) | Independent M1 acceptance review | M1 merge |
 
 ## Open technical questions
 
@@ -46,8 +46,10 @@ Updated: 2026-12-08 (end of M1). IDs are stable; closed items stay with their re
 - The credential warning knows four patterns and never blocks a write.
 - A project database must not be placed on a network share: SQLite's WAL mode needs a
   local file system.
-- The CI workflow triggers on both `push` to `feature/**` and `pull_request`, so PR
-  updates run the matrix twice. Acceptable for now; revisit with OI-08.
+- CI runs once per change: `pull_request` for branches, `push` for `main`. A feature
+  branch without a pull request is not tested by CI.
+- The append-only and one-project rules are database triggers. They stop faulty SQL, not
+  someone who can edit the database file.
 - GitHub-hosted macOS runners were short of capacity on 2026-12-08: three macOS jobs were
   cancelled before starting ("job was not acquired by Runner") and passed after re-runs.
   No code change was involved.

@@ -189,6 +189,62 @@ def test_event_action_shape_enforced(db: sqlite3.Connection, action: str) -> Non
         )
 
 
+@pytest.mark.parametrize("verb", ["INSERT OR REPLACE", "REPLACE", "INSERT OR IGNORE", "INSERT"])
+def test_history_cannot_be_overwritten_by_conflict_clauses(
+    db: sqlite3.Connection, verb: str
+) -> None:
+    """REPLACE deletes without firing DELETE triggers; the history must still hold."""
+    add_entry(db, "id-1")
+    db.execute(
+        "INSERT INTO entry_revision (entry_id, version, snapshot, changed_at) VALUES (?,?,?,?)",
+        ("id-1", 1, json.dumps({"title": "original"}), TS),
+    )
+    db.execute(
+        "INSERT INTO event_log (at, actor, action) VALUES (?, ?, ?)", (TS, "original", "create")
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            f"{verb} INTO entry_revision (entry_id, version, snapshot, changed_at)"
+            " VALUES (?,?,?,?)",
+            ("id-1", 1, json.dumps({"title": "tampered"}), TS),
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            f"{verb} INTO event_log (seq, at, actor, action) VALUES (1, ?, ?, ?)",
+            (TS, "tampered", "create"),
+        )
+    assert db.execute("SELECT snapshot FROM entry_revision").fetchall() == [
+        (json.dumps({"title": "original"}),)
+    ]
+    assert db.execute("SELECT seq, actor FROM event_log").fetchall() == [(1, "original")]
+
+
+def test_history_still_accepts_new_rows(db: sqlite3.Connection) -> None:
+    add_entry(db, "id-1")
+    for version in (1, 2, 3):
+        db.execute(
+            "INSERT INTO entry_revision (entry_id, version, snapshot, changed_at) VALUES (?,?,?,?)",
+            ("id-1", version, "{}", TS),
+        )
+        db.execute(
+            "INSERT INTO event_log (at, actor, action) VALUES (?, ?, ?)", (TS, "a", "update")
+        )
+    assert db.execute("SELECT count(*) FROM entry_revision").fetchone() == (3,)
+    assert [row[0] for row in db.execute("SELECT seq FROM event_log")] == [1, 2, 3]
+
+
+@pytest.mark.parametrize("verb", ["INSERT", "INSERT OR REPLACE", "INSERT OR IGNORE"])
+@pytest.mark.parametrize("second_id", ["p1", "p2"])
+def test_database_holds_exactly_one_project(
+    db: sqlite3.Connection, verb: str, second_id: str
+) -> None:
+    insert = " INTO project (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)"
+    db.execute("INSERT" + insert, ("p1", "first", "First", TS, TS))
+    with pytest.raises(sqlite3.IntegrityError, match="exactly one project"):
+        db.execute(verb + insert, (second_id, "second", "Second", TS, TS))
+    assert db.execute("SELECT id, slug FROM project").fetchall() == [("p1", "first")]
+
+
 def test_self_link_rejected(db: sqlite3.Connection) -> None:
     add_entry(db, "id-1")
     with pytest.raises(sqlite3.IntegrityError):
