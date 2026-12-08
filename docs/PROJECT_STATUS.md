@@ -33,7 +33,7 @@ exist yet (M2, M3).
 | Package `ai_devmemory` | 12 modules: `cli`, `service`, `repository`, `projects`, `exchange`, `doctor`, `validation`, `paths`, `models`, `errors`, `environment`, `schema` |
 | Commands | `env`, `init`, `projects`, `add`, `show`, `list`, `update`, `delete`, `restore`, `search`, `export`, `import`, `doctor` |
 | Data model | `schema/v1.sql` frozen as version 1; `schema/v1_fts.sql` optional index |
-| Tests | 603; locally 602 passed and 1 skipped (no symlink rights on the developer account); coverage 98–99 % |
+| Tests | 614; locally 612 passed and 2 skipped (no symlink rights on the developer account); coverage 98–99 % |
 | CI | GitHub Actions matrix, actions pinned by SHA, coverage gate 85 % |
 | Docs | all mandatory files current; ADR-0015 to ADR-0018 added |
 
@@ -49,6 +49,12 @@ exist yet (M2, M3).
 Received after the first M1 push and checked one by one (OI-19): 5 of 9 were already
 met, 4 needed additions, all done. Table with evidence, tests and limitations:
 [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md#additional-requirements-from-the-external-m0-review-received-2026-12-08).
+
+## M1 code review (external, 2026-12-08)
+
+Four findings (M1-R01 to M1-R04) were reproduced with tests in `tests/test_review_m1.py`
+and fixed; details in [TEST_REPORT.md](TEST_REPORT.md), run M1-4, remaining limits in
+[OPEN_ISSUES.md](OPEN_ISSUES.md).
 
 ## Next step
 

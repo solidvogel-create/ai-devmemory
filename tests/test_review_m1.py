@@ -174,6 +174,24 @@ def test_move_without_hard_links_refuses_an_existing_target(
     assert temporary.read_text(encoding="utf-8") == "mine"
 
 
+def test_move_without_hard_links_leaves_no_placeholder_when_it_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "final.txt"
+    temporary = tmp_path / "mine.tmp"
+    temporary.write_text("mine", encoding="utf-8")
+
+    def fail(source: object, destination: object) -> None:
+        raise OSError(errno.EIO, "simulated failure")
+
+    monkeypatch.setattr(os, "link", fail)
+    monkeypatch.setattr(os, "replace", fail)
+    with pytest.raises(OSError, match="simulated failure"):
+        paths.move_into_place(temporary, target, overwrite=False)
+    assert not target.exists()
+    assert temporary.read_text(encoding="utf-8") == "mine"
+
+
 # --- M1-R04 ----------------------------------------------------------------------
 
 

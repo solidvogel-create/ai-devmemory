@@ -43,7 +43,7 @@ Updated: 2026-12-08 (end of M1). IDs are stable; closed items stay with their re
   without the index (`fts=False`), not on a SQLite build that lacks FTS5.
 - Text search is case-insensitive only as far as SQLite is: FTS5 folds Unicode case,
   `LIKE` folds ASCII only.
-- The credential warning knows four patterns and never blocks a write.
+- The credential warning knows ten patterns and never blocks a write.
 - A project database must not be placed on a network share: SQLite's WAL mode needs a
   local file system.
 - CI runs once per change: `pull_request` for branches, `push` for `main`. A feature
@@ -53,6 +53,24 @@ Updated: 2026-12-08 (end of M1). IDs are stable; closed items stay with their re
 - GitHub-hosted macOS runners were short of capacity on 2026-12-08: three macOS jobs were
   cancelled before starting ("job was not acquired by Runner") and passed after re-runs.
   No code change was involved.
+- Limits that remain after the M1 code review (M1-R01 to M1-R04, see
+  [TEST_REPORT.md](TEST_REPORT.md), run M1-4):
+  - A symbolic link in place of `memory.db` is refused, and a database whose stored
+    project name differs from its directory is refused. Both are checked when the
+    project is opened. They stop accidents and stale links, not someone who can write
+    to the data home and swaps files while a command runs.
+  - A project directory that was renamed by hand no longer opens. Rename it back, or
+    export and import under the new name.
+  - `init --force` is refused on Windows while another process has the database open
+    (exit code 5, nothing changed). On Linux and macOS the old database is moved with
+    its write-ahead log, so nothing committed is lost; a process that still had it open
+    does not write into the new database, and its later writes end up in the backup or
+    fail.
+  - On a file system without hard links a new database is placed by reserving the name
+    with an empty file first. For a moment other commands can see that empty file; if
+    the tool is killed right then, an empty `memory.db` stays and `init --force` clears it.
+  - `doctor` runs its checks one after the other, not on one snapshot. Its counts can
+    differ by the writes that happen while it runs.
 - Competitive analysis: some claims rely on secondary sources (marked S/n/v).
 
 ## Environment issues during M0 (not project defects)

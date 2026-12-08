@@ -423,6 +423,9 @@ or half-applies a write is worse than one that reports an error (ADR-0007).
 ### Consequences
 - Writers wait for each other for up to the busy timeout; after that the command fails
   loudly (exit code 6). Verified with parallel processes in `tests/test_concurrency.py`.
+- Added after the M1 code review (2026-12-08): reads that belong together (an entry
+  with its tags, its history, a whole export) run in one read transaction, so they see
+  one state. Readers still never block writers (WAL).
 
 ## ADR-0018: Nothing is overwritten: export format v1, import and `init --force`
 

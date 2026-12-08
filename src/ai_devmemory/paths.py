@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import sys
@@ -78,7 +79,13 @@ def project_dir(home: Path, slug: str) -> Path:
 
 
 def db_path(home: Path, slug: str) -> Path:
-    return project_dir(home, slug) / DB_NAME
+    """Database file of one project. A symbolic link in its place is never followed."""
+    candidate = project_dir(home, slug) / DB_NAME
+    if candidate.is_symlink():
+        raise ValidationError(
+            f"the database of project {slug!r} is a symbolic link; refusing to follow it"
+        )
+    return candidate
 
 
 def move_into_place(temporary: Path, target: Path, *, overwrite: bool) -> None:
@@ -95,11 +102,16 @@ def move_into_place(temporary: Path, target: Path, *, overwrite: bool) -> None:
     except FileExistsError:
         raise
     except OSError:
-        # File systems without hard links: Windows refuses to rename onto an existing
-        # file; elsewhere a last check narrows the window as far as possible.
-        if os.name != "nt" and target.exists():
-            raise FileExistsError(str(target)) from None
-        temporary.rename(target)
+        # File systems without hard links: claim the name with an exclusive create
+        # (fails with FileExistsError if anyone else has it), then replace that
+        # placeholder, which only this process owns, with the finished file.
+        os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+        try:
+            temporary.replace(target)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                target.unlink()
+            raise
         return
     temporary.unlink()
 

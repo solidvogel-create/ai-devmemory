@@ -86,6 +86,24 @@ def write_tx(connection: sqlite3.Connection) -> Iterator[None]:
         connection.execute("COMMIT")
 
 
+@contextmanager
+def read_tx(connection: sqlite3.Connection) -> Iterator[None]:
+    """Run reads that belong together against one state of the database.
+
+    Without it every statement sees the newest commit, so a concurrent writer could
+    slip in between, for example, reading an entry and reading its tags. Joins a
+    transaction that is already open.
+    """
+    if connection.in_transaction:
+        yield
+        return
+    connection.execute("BEGIN")
+    try:
+        yield
+    finally:
+        connection.execute("ROLLBACK")  # nothing was written; this only ends the snapshot
+
+
 def table_exists(connection: sqlite3.Connection, name: str) -> bool:
     row = connection.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (name,)).fetchone()
     return row is not None

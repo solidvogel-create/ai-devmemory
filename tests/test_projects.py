@@ -116,7 +116,7 @@ def test_restart_while_another_connection_is_open_loses_nothing(
     reader.execute("SELECT count(*) FROM entry").fetchone()
     try:
         _, backup = projects.init_project(home, "demo", force=True)
-    except OSError:
+    except ConflictError:
         # Windows refuses to move a file that is open elsewhere: nothing was changed.
         reader.execute("ROLLBACK")
         assert service.list_entries()[0].title == "Only in the write-ahead log"
@@ -249,5 +249,6 @@ def test_database_without_project_row_is_a_storage_error(home: Path) -> None:
     with closing(sqlite3.connect(db_file)) as raw:
         raw.execute("DELETE FROM project")
         raw.commit()
-    with closing(projects.open_project(home, "demo")) as connection, pytest.raises(StorageError):
-        repository.fetch_project(connection)
+    with pytest.raises(StorageError, match="no project record"):
+        projects.open_project(home, "demo")
+    db_file.replace(db_file.with_name("moved.db"))  # fails on Windows if a handle leaked

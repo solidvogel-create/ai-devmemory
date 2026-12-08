@@ -6,6 +6,19 @@ All notable changes are documented here. Format based on
 
 ## [Unreleased]
 
+### Fixed (M1, findings of the external code review, 2026-12-08)
+- A symbolic link in place of `memory.db` is refused, and a database that belongs to
+  another project (copied or hard-linked into a second project directory) no longer
+  opens under the wrong name.
+- `init --force` keeps the write-ahead log with the old database instead of deleting it,
+  so a write committed while it runs is in the backup. A database that cannot be moved
+  because it is in use is reported as a conflict (exit code 5) and left unchanged.
+- Placing a new database on a file system without hard links can no longer replace a
+  file that another process created at the same moment.
+- `show`, `list`, `search`, `history` and `export` read one snapshot of the database. A
+  concurrent write can no longer produce an entry with the tags or history of a newer
+  version.
+
 ### Added (M1, 2026-12-08, branch `feature/m1-core`)
 - Schema v1 frozen (`schema/v1.sql`), ordered migrations, optional FTS5 index in its own
   script (`schema/v1_fts.sql`); databases from a newer tool version are refused.

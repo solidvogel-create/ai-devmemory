@@ -55,10 +55,13 @@ layer; (B3) context pack → consuming LLM; (B4) service layer → file system.
 - **No encryption at rest** in the core. The DB inherits OS file permissions. Full-disk
   encryption is recommended. Optional encryption is an open question (OI-09).
 - **Local malware** with the user's privileges is out of scope.
+- **Links in the data home.** A symbolic link in place of `memory.db` and a database
+  that belongs to another project are refused when a project is opened. Someone who can
+  write to the data home can still swap files between that check and the next command.
 - **Files named on the command line** (`--body-file`, `export --output`, the import
   file) are read or written wherever the local user points. That is intended for the CLI
   and must be restricted when an AI agent can choose those paths (M3).
-- **The credential warning is a heuristic** with four patterns. It warns, it does not
+- **The credential warning is a heuristic** with ten patterns. It warns, it does not
   block, and it will miss other secret formats.
 
 ## 5. Security requirements (normative)

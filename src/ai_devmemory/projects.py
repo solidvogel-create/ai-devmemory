@@ -6,12 +6,12 @@ import os
 import sqlite3
 import uuid
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
 from ai_devmemory import models, paths, repository
 from ai_devmemory.environment import sqlite_supports
-from ai_devmemory.errors import ConflictError, NotFoundError
+from ai_devmemory.errors import ConflictError, NotFoundError, StorageError
 from ai_devmemory.models import Project
 from ai_devmemory.validation import clean_text, utc_now
 
@@ -43,22 +43,22 @@ def unused_backup_path(db_file: Path, timestamp: str) -> Path:
 
 def set_aside_existing(db_file: Path, timestamp: str) -> Path:
     """Move an existing database out of the way; nothing is ever deleted."""
-    try:
-        with closing(repository.connect(db_file)) as connection:
-            busy = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
-        # A busy checkpoint leaves committed data in the -wal file: keep that file.
-        checkpointed = busy == 0
-    except sqlite3.Error:
-        checkpointed = False  # unreadable file: keep everything exactly as it is
+    # An unreadable file is kept exactly as it is.
+    with suppress(sqlite3.Error), closing(repository.connect(db_file)) as connection:
+        connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     backup = unused_backup_path(db_file, timestamp)
-    db_file.replace(backup)
+    try:
+        db_file.replace(backup)
+    except PermissionError:
+        raise ConflictError(
+            f"{db_file} cannot be moved aside: it is in use by another process or not"
+            " writable; nothing was changed"
+        ) from None
+    # A -wal file that still exists can hold commits made after the checkpoint (another
+    # process has the database open). It always travels with its database, never deleted.
     for suffix in ("-wal", "-shm"):
         side_file = db_file.with_name(db_file.name + suffix)
-        if not side_file.exists():
-            continue
-        if checkpointed:
-            side_file.unlink()
-        else:
+        if side_file.exists():
             side_file.replace(backup.with_name(backup.name + suffix))
     return backup
 
@@ -152,6 +152,12 @@ def open_project(home: Path, slug: str) -> sqlite3.Connection:
     connection = repository.connect(db_file)
     try:
         repository.migrate(connection, fts=False)
+        stored = repository.fetch_project(connection).slug
+        if stored != slug:
+            # A copy or hard link of another project's file: never mix two projects.
+            raise StorageError(
+                f"the database in project directory {slug!r} belongs to project {stored!r}"
+            )
     except BaseException:
         connection.close()
         raise

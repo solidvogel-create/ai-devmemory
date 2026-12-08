@@ -20,7 +20,7 @@ AC-M1-09 (CI) ist in Abschnitt 10 belegt.
 | `ruff check .` | bestanden |
 | `ruff format --check .` | bestanden |
 | `mypy` (strict, `src` + `tests`) | keine Fehler in 30 Dateien |
-| `pytest --cov --cov-fail-under=85` | 602 bestanden, 1 übersprungen, 0 fehlgeschlagen (Stand nach den Zusatzanforderungen, Abschnitt 2) |
+| `pytest --cov --cov-fail-under=85` | 612 bestanden, 2 übersprungen, 0 fehlgeschlagen (Stand nach der Codeprüfung, Abschnitt 2a) |
 | Coverage von `src/` (Zeilen + Zweige) | 98,41 % (Schwelle 85 %) |
 | Wheel in frischer Umgebung | installiert ohne weitere Pakete; `init`, `add`, `search`, `doctor`, `export` laufen |
 
@@ -55,6 +55,21 @@ vorgesehen). Damit der Merge von PR #2 nicht einen achten erzeugt, sollte vorher
 GitHub-E-Mail-Einstellungen „Keep my email addresses private" aktiviert werden (OI-10).
 Ein neuer Test schlägt sonst auf `main` fehl.
 
+## 2a. Befunde der ergänzenden statischen Codeprüfung (M1-R01 bis M1-R04)
+
+Alle vier Befunde ließen sich mit Tests reproduzieren und sind behoben. Die Tests
+wurden zuerst allein gepusht (`9c42dc9`); der CI-Lauf 48139275404 zeigt den Zustand
+vor der Korrektur: 8 fehlgeschlagen, 605 bestanden auf Linux und macOS.
+
+| Befund | Bestätigt | Vorher | Korrektur | Verbleibende Grenze |
+|---|---|---|---|---|
+| M1-R01 Verknüpfungen auf `memory.db` | ja | Symlink, Hardlink und Kopie von Projekt `alpha` ließen sich als Projekt `beta` öffnen | Symlink wird abgelehnt; eine Datenbank, deren gespeicherter Projektname nicht zum Verzeichnis passt, wird abgelehnt | Prüfung beim Öffnen; wer im Datenverzeichnis schreiben darf, kann Dateien danach austauschen. Von Hand umbenannte Projektverzeichnisse öffnen nicht mehr |
+| M1-R02 `init --force` bei aktivem Zugriff | ja | Linux/macOS: ein währenddessen bestätigter Schreibvorgang fehlte in der Sicherung. Windows: kein Verlust, aber rohe Fehlermeldung | Das Write-Ahead-Log wandert immer mit der alten Datenbank und wird nie gelöscht; nicht verschiebbare Datenbank ist ein Konflikt (Exit-Code 5), nichts verändert | Ein Prozess, der die alte Datenbank noch offen hat, schreibt nicht in die neue; seine späteren Schreibvorgänge landen in der Sicherung oder schlagen fehl |
+| M1-R03 Ersatzweg ohne Hardlinks | ja, nur Linux/macOS | Eine im letzten Moment von einem zweiten Prozess angelegte Datei wurde ersetzt | Name wird zuerst exklusiv reserviert, dann der eigene Platzhalter ersetzt | Kurzzeitig ist eine leere Datei sichtbar; nach einem Abbruch genau dann bleibt sie liegen (`init --force` räumt auf) |
+| M1-R04 zusammengehörige Lesezugriffe | ja | Export mit Eintrag in Version 1 neben Revision 2; Liste mit Tags der neueren Version | Eine Lesetransaktion für `show`, `list`, `search`, `history` und `export` | `doctor` prüft weiterhin Schritt für Schritt |
+
+Kein Befund war nicht reproduzierbar. Architektur und Schema sind unverändert.
+
 ## 3. Umgesetzter Funktionsumfang
 
 | Bereich | Umsetzung |
@@ -68,7 +83,7 @@ Ein neuer Test schlägt sonst auf `main` fehl.
 | Export | JSON (`format_version` 1, vollständig und byte-identisch wiederholbar) und Markdown (lesbar, aktuelle Einträge) |
 | Import | JSON-Export in ein **neues** Projekt; vollständige Prüfung vor dem ersten Schreibzugriff |
 | Zustandsprüfung | `doctor`: Schema-Version, Integritätsprüfung, Fremdschlüssel, Suchindex gegen Datenbestand, Anzahl Einträge, Alter des letzten Schreibvorgangs; Exit-Code 1 bei Problemen |
-| Automatisierte Tests | 603 Tests in 14 Dateien, siehe Abschnitt 6 |
+| Automatisierte Tests | 614 Tests in 15 Dateien, siehe Abschnitt 6 |
 
 Bewusst **nicht** in M1 (spätere Meilensteine laut Masteranweisung): Sitzungen und
 Kontextpakete (M2), MCP und Tool-Anbindung (M3), Verknüpfungen, Code-Anker und Obsidian
@@ -120,6 +135,7 @@ den Wortschatz die Anwendung.
 | `test_hostile_input.py` | 49 | SQL-, Markup- und Unicode-Grenzfälle, 10-MB-Text |
 | `test_package.py` | 8 | Version, keine Laufzeitabhängigkeiten |
 | `test_repository_hygiene.py` | 37 | Pflichtdokumente, keine Zugangsdaten, E-Mails, Rechnerpfade, Datenbankdateien; Prüfung der gesamten Git-Historie |
+| `test_review_m1.py` | 11 | Befunde der Codeprüfung M1-R01 bis M1-R04 |
 
 Sicherheitsprüfungen im Einzelnen:
 
@@ -201,6 +217,8 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 | `d09fdff` | CI-Ergebnis des ersten Laufs in den Dokumenten festgehalten |
 | `2a957d1` | Zusatzanforderungen der M0-Abnahme: Trigger, Scanner, Historienprüfung, CI einmal je Änderung |
 | `297852a` | Adress-Test lässt den Wegwerf-Merge-Commit von PR-Läufen aus |
+| `9c42dc9` | Tests, die die vier Befunde der Codeprüfung reproduzieren (noch ohne Korrektur) |
+| folgender Commit | Korrekturen zu M1-R01 bis M1-R04 mit Dokumentation |
 
 **CI-Lauf [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640)** auf `4e378cb` (Push): 9/9 Jobs erfolgreich im ersten Versuch, keine
 Wiederholung.

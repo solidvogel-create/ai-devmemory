@@ -70,7 +70,12 @@ def _rows(connection: sqlite3.Connection, sql: str) -> list[dict[str, Any]]:
 
 def export_data(connection: sqlite3.Connection) -> dict[str, Any]:
     """Everything stored for the project, in a stable order (including soft-deleted
-    entries and the full history)."""
+    entries and the full history), read as one snapshot of the database."""
+    with repository.read_tx(connection):
+        return _read_all(connection)
+
+
+def _read_all(connection: sqlite3.Connection) -> dict[str, Any]:
     project = repository.fetch_project(connection)
     entries = repository.query_entries(connection, include_deleted=True)
     order = {row["id"]: row["seq"] for row in connection.execute("SELECT id, seq FROM entry")}

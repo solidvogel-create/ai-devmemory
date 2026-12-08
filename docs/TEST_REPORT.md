@@ -217,6 +217,29 @@ only that job was run again in attempt 2. No test was changed between the attemp
 The extended scanner found one real hit while it was being written: a literal noreply
 address in the new test itself. It is now assembled at runtime.
 
+## Run M1-4, 2026-12-08: findings of the external M1 code review
+
+Four findings from a static review were checked. The tests were written first and
+pushed alone (`9c42dc9`), so CI shows the behaviour of the unchanged code: pull-request
+run 48139275404, Ubuntu and macOS jobs **8 failed, 605 passed**; locally on Windows
+6 failed, 3 passed, 1 skipped.
+
+| Finding | Reproduced? | Evidence before the fix | Fix | Tests |
+|---|---|---|---|---|
+| M1-R01 links on `memory.db` | **yes** (all systems; the symlink case on Linux/macOS only, no symlink rights locally) | a symlink, a hard link and a copy of project `alpha` all opened as project `beta` | `paths.db_path` refuses a symlink; `open_project` refuses a database whose stored project name differs from the directory | 3 |
+| M1-R02 `init --force` during access | **yes** | Linux/macOS: a write committed between the checkpoint and the move was missing from the backup, which then failed with `disk I/O error`. Windows: no loss, but a raw `PermissionError` | the write-ahead log always moves with its database and is never deleted; a database that cannot be moved is a conflict (exit code 5), nothing changed | 1 new, 2 adjusted |
+| M1-R03 fallback without hard links | **yes, Linux/macOS only** (Windows refuses to rename onto an existing file) | a file created by a second process just before the rename was replaced | the name is reserved with an exclusive create, then the placeholder is replaced | 3 |
+| M1-R04 related reads | **yes** | export: entry at version 1 next to a revision 2; list: version 1 with the tags of version 2; history longer than the entry that was read | `repository.read_tx`: one read transaction for `get_entry`, `list_entries`, `search`, `history` and the export | 4 |
+
+No finding was unreproducible. Remaining limits are listed in `OPEN_ISSUES.md`.
+
+**Local gates after the fix:** `ruff check .`, `ruff format --check .` and `mypy` (31
+source files) passed; `pytest --cov --cov-fail-under=85`: **612 passed, 2 skipped** (both
+need symlink rights), coverage 98 %. Total 614 tests, 11 of them new in
+`tests/test_review_m1.py`. Two existing tests in `test_projects.py` changed their expected
+error: a database in use is now a conflict, and a database without a project row is
+refused when it is opened, not at the first read.
+
 ## Not run in M0
 
 | Check | Reason |

@@ -53,7 +53,8 @@ class MemoryService:
         exact = isinstance(id_or_prefix, str) and v.is_full_id(id_or_prefix)
         if not exact:
             v.validate_id_prefix(id_or_prefix)
-        matches = repository.find_entries_by_id(self._db, id_or_prefix, exact=exact)
+        with repository.read_tx(self._db):
+            matches = repository.find_entries_by_id(self._db, id_or_prefix, exact=exact)
         if not include_deleted:
             matches = [entry for entry in matches if entry.deleted_at is None]
         if not matches:
@@ -77,18 +78,20 @@ class MemoryService:
         for status in status_list:
             if status not in known:
                 raise ValidationError(f"unknown status {status!r}")
-        return repository.query_entries(
-            self._db,
-            kinds=kind_list,
-            statuses=status_list,
-            tags=v.validate_tags(tags),
-            include_deleted=include_deleted,
-            limit=None if limit is None else _validate_limit(limit),
-        )
+        with repository.read_tx(self._db):
+            return repository.query_entries(
+                self._db,
+                kinds=kind_list,
+                statuses=status_list,
+                tags=v.validate_tags(tags),
+                include_deleted=include_deleted,
+                limit=None if limit is None else _validate_limit(limit),
+            )
 
     def history(self, id_or_prefix: str) -> list[sqlite3.Row]:
-        entry = self.get_entry(id_or_prefix, include_deleted=True)
-        return repository.fetch_revisions(self._db, entry.id)
+        with repository.read_tx(self._db):
+            entry = self.get_entry(id_or_prefix, include_deleted=True)
+            return repository.fetch_revisions(self._db, entry.id)
 
     def search(
         self,
@@ -115,21 +118,22 @@ class MemoryService:
         kind_list = [v.validate_kind(kind) for kind in kinds]
         limit = _validate_limit(limit)
 
-        fts_available = repository.has_fts(self._db)
-        if engine == "fts" and not fts_available:
-            raise ValidationError("this project has no full-text index; use --engine like")
-        if engine == "like" or not fts_available:
-            entries = repository.search_like(self._db, terms, kind_list, limit)
-            return [SearchHit(entry, 0.0, "like") for entry in entries]
+        with repository.read_tx(self._db):
+            fts_available = repository.has_fts(self._db)
+            if engine == "fts" and not fts_available:
+                raise ValidationError("this project has no full-text index; use --engine like")
+            if engine == "like" or not fts_available:
+                entries = repository.search_like(self._db, terms, kind_list, limit)
+                return [SearchHit(entry, 0.0, "like") for entry in entries]
 
-        match = " ".join('"' + term.replace('"', '""') + '"' for term in terms)
-        try:
-            ranked = repository.search_fts(self._db, match, kind_list, limit)
-        except sqlite3.OperationalError as error:
-            if "fts5" not in str(error).lower():
-                raise
-            raise ValidationError("query cannot be used for full-text search") from None
-        return [SearchHit(entry, rank, "fts") for entry, rank in ranked]
+            match = " ".join('"' + term.replace('"', '""') + '"' for term in terms)
+            try:
+                ranked = repository.search_fts(self._db, match, kind_list, limit)
+            except sqlite3.OperationalError as error:
+                if "fts5" not in str(error).lower():
+                    raise
+                raise ValidationError("query cannot be used for full-text search") from None
+            return [SearchHit(entry, rank, "fts") for entry, rank in ranked]
 
     # --- writing -----------------------------------------------------------------
 
