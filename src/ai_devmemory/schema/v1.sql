@@ -1,6 +1,8 @@
--- AI DevMemory data model, schema version 1 (DRAFT, defined in M0).
--- Status: design artifact validated by tests/test_schema_draft.py.
--- It becomes binding when M1 freezes it. Design rationale: docs/ARCHITECTURE.md, ADR-0003/0004.
+-- AI DevMemory data model, schema version 1 (FROZEN in M1).
+-- Never edit this file after release; schema changes go into a new migration file
+-- (see ai_devmemory.schema.MIGRATIONS). Validated by tests/test_schema.py.
+-- Design rationale: docs/ARCHITECTURE.md, ADR-0003/0004/0015.
+-- The optional full-text index lives in v1_fts.sql.
 --
 -- One database file holds exactly one project (project isolation by file, ADR-0004).
 -- All timestamps are UTC ISO-8601 strings, e.g. '2026-01-31T12:00:00Z'.
@@ -88,7 +90,10 @@ CREATE TABLE entry_anchor (
     path        TEXT NOT NULL CHECK (
                     length(path) BETWEEN 1 AND 500
                     AND path NOT LIKE '/%'
-                    AND path NOT LIKE '%..%'
+                    AND path <> '..'
+                    AND path NOT LIKE '../%'
+                    AND path NOT LIKE '%/../%'
+                    AND path NOT LIKE '%/..'
                     AND path NOT LIKE '%\%'
                     AND path NOT LIKE '_:%'),
     sha256      TEXT NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
@@ -123,8 +128,9 @@ CREATE TABLE event_log (
     seq      INTEGER PRIMARY KEY AUTOINCREMENT,
     at       TEXT NOT NULL,
     actor    TEXT NOT NULL CHECK (length(actor) BETWEEN 1 AND 100),
-    action   TEXT NOT NULL CHECK (action IN (
-                 'create', 'update', 'delete', 'restore', 'import', 'export', 'backup')),
+    -- The action vocabulary is validated in the application layer so that later
+    -- milestones can add actions without rebuilding this table.
+    action   TEXT NOT NULL CHECK (length(action) BETWEEN 1 AND 30 AND action NOT GLOB '*[^a-z_]*'),
     entry_id TEXT,
     detail   TEXT NOT NULL DEFAULT '' CHECK (length(detail) <= 1000)
 );
@@ -139,25 +145,4 @@ BEGIN
     SELECT RAISE(ABORT, 'event_log is append-only');
 END;
 
--- Full-text index (external content). Requires SQLite FTS5; when FTS5 is missing,
--- M1 skips this block and falls back to LIKE search (ADR-0003).
-CREATE VIRTUAL TABLE entry_fts USING fts5(
-    title, body, content='entry', content_rowid='seq', tokenize='unicode61'
-);
-
-CREATE TRIGGER entry_fts_ai AFTER INSERT ON entry BEGIN
-    INSERT INTO entry_fts(rowid, title, body) VALUES (new.seq, new.title, new.body);
-END;
-
-CREATE TRIGGER entry_fts_ad AFTER DELETE ON entry BEGIN
-    INSERT INTO entry_fts(entry_fts, rowid, title, body)
-    VALUES ('delete', old.seq, old.title, old.body);
-END;
-
-CREATE TRIGGER entry_fts_au AFTER UPDATE ON entry BEGIN
-    INSERT INTO entry_fts(entry_fts, rowid, title, body)
-    VALUES ('delete', old.seq, old.title, old.body);
-    INSERT INTO entry_fts(rowid, title, body) VALUES (new.seq, new.title, new.body);
-END;
-
-INSERT INTO meta(key, value) VALUES ('schema_version', '1-draft');
+INSERT INTO meta(key, value) VALUES ('schema_version', '1');
