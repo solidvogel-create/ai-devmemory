@@ -47,7 +47,7 @@ class EnvironmentReport:
         ]
 
 
-def _sqlite_supports(statement: str) -> bool:
+def sqlite_supports(statement: str) -> bool:
     """Run a probe statement on a private in-memory database."""
     connection = sqlite3.connect(":memory:")
     try:
@@ -68,6 +68,6 @@ def check_environment() -> EnvironmentReport:
         python_ok=sys.version_info[:2] >= MIN_PYTHON,
         platform=f"{platform.system()} {platform.release()}",
         sqlite_version=sqlite3.sqlite_version,
-        fts5_available=_sqlite_supports("CREATE VIRTUAL TABLE probe USING fts5(body)"),
-        json_available=_sqlite_supports("SELECT json('{\"a\": 1}')"),
+        fts5_available=sqlite_supports("CREATE VIRTUAL TABLE probe USING fts5(body)"),
+        json_available=sqlite_supports("SELECT json('{\"a\": 1}')"),
     )

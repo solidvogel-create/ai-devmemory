@@ -2,8 +2,10 @@
 
 Local-first, model-independent project memory for AI-assisted software development.
 
-**Status: M0 (foundation). No usable release yet.** The repository contains the design,
-the tested draft data model and a package skeleton. See [project status](docs/PROJECT_STATUS.md).
+**Status: M1 (functional core), pre-alpha. No release yet.** The command-line tool can
+create projects, store, change, search, export and import typed entries, and check the
+health of a project. Sessions, context packs and the MCP adapter follow in M2 and M3.
+See [project status](docs/PROJECT_STATUS.md).
 
 ## Why
 
@@ -25,7 +27,7 @@ AI DevMemory is designed to be the opposite:
 How this differs from existing tools, including where they are ahead, is documented
 honestly in the [competitive analysis](docs/COMPETITIVE_ANALYSIS.md).
 
-## Try the M0 preview (developers)
+## Try it (developers)
 
 ```
 git clone https://github.com/solidvogel-create/ai-devmemory.git
@@ -36,6 +38,33 @@ pip install -e ".[dev]"
 ai-devmemory env      # checks Python and SQLite capabilities
 pytest
 ```
+
+## Usage (M1)
+
+```
+ai-devmemory init demo --name "Demo project"
+ai-devmemory add decision "Use SQLite" --body "One file per project" --tag storage -p demo
+ai-devmemory add task "Write parser tests" --priority 1 -p demo
+ai-devmemory list -p demo
+ai-devmemory update 3f2a9c1e --status accepted --note "agreed in review" -p demo
+ai-devmemory search sqlite -p demo
+ai-devmemory export -p demo --format markdown --output demo.md
+ai-devmemory export -p demo --output demo.json
+ai-devmemory import demo.json --as demo-copy
+ai-devmemory doctor -p demo --max-age-hours 48
+```
+
+- **Kinds:** requirement, decision, task, bug, rule, dependency, status, handoff, note.
+  Each kind has its own statuses; `add` prints the id of the new entry.
+- **Ids:** every command accepts the full id or a unique prefix of at least 8 characters.
+- **Project:** `-p SLUG` or the environment variable `AI_DEVMEMORY_PROJECT`.
+- **Data location:** `AI_DEVMEMORY_HOME`, otherwise the per-user data directory of the
+  operating system, in `projects/<slug>/memory.db`.
+- **Nothing is deleted:** `delete` hides an entry and `restore` brings it back; every
+  change is kept in the history; `init --force` and `import` never overwrite data.
+- **Scripts:** `--json` prints machine-readable output; exit codes are listed in the
+  [architecture document](docs/ARCHITECTURE.md#7-command-line-interface-m1).
+- `ai-devmemory <command> --help` shows all options.
 
 ## Documentation
 

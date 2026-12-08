@@ -35,7 +35,7 @@ All must pass before a commit is proposed:
 ruff check .
 ruff format --check .
 mypy
-pytest
+pytest --cov --cov-fail-under=85
 ```
 
 ## Git workflow

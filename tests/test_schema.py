@@ -1,7 +1,7 @@
-"""Validates the M0 draft data model against real SQLite (AC-M0-07).
+"""Validates schema v1 against real SQLite (AC-M0-07, AC-M1-01).
 
-These tests prove that the documented constraints are enforceable in the database
-layer. Application-level validation follows in M1. All values are synthetic.
+These tests prove that the documented constraints are enforced by the database layer
+itself, independent of the application-level validation. All values are synthetic.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_devmemory.schema import load_schema
+from ai_devmemory.schema import FTS_SCHEMA, MIGRATIONS, SCHEMA_VERSION, load_schema
 
 TS = "2026-01-31T12:00:00Z"
 SHA = "a" * 64
@@ -36,7 +36,22 @@ def add_entry(
 
 def test_schema_version_recorded(db: sqlite3.Connection) -> None:
     row = db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-    assert row == ("1-draft",)
+    assert row == ("1",)
+    assert SCHEMA_VERSION == 1
+    assert MIGRATIONS == ((1, "v1.sql"),)
+
+
+def test_core_schema_works_without_fts() -> None:
+    """The FTS index is a separate, optional script (ADR-0015)."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.executescript(load_schema())
+        names = {r[0] for r in connection.execute("SELECT name FROM sqlite_master")}
+        assert "entry" in names
+        assert "entry_fts" not in names
+        add_entry(connection, "id-1")
+    finally:
+        connection.close()
 
 
 def test_expected_tables_exist(db: sqlite3.Connection) -> None:
@@ -113,11 +128,13 @@ def test_anchor_path_traversal_rejected(db: sqlite3.Connection, path: str) -> No
         )
 
 
-def test_anchor_relative_path_and_hash_accepted(db: sqlite3.Connection) -> None:
+@pytest.mark.parametrize("path", ["src/demo/module.py", "notes/file..txt", "a..b/c.py", "..hidden"])
+def test_anchor_relative_path_and_hash_accepted(db: sqlite3.Connection, path: str) -> None:
+    """Dots inside a name are fine; only whole ".." segments are traversal (OI-17)."""
     add_entry(db, "id-1")
     db.execute(
         "INSERT INTO entry_anchor (entry_id, path, sha256, captured_at) VALUES (?,?,?,?)",
-        ("id-1", "src/demo/module.py", SHA, TS),
+        ("id-1", path, SHA, TS),
     )
 
 
@@ -161,6 +178,71 @@ def test_event_log_is_append_only(db: sqlite3.Connection) -> None:
         db.execute("UPDATE event_log SET actor = 'someone-else'")
     with pytest.raises(sqlite3.IntegrityError, match="append-only"):
         db.execute("DELETE FROM event_log")
+
+
+@pytest.mark.parametrize("action", ["", "Create", "drop table", "x" * 31, "create;"])
+def test_event_action_shape_enforced(db: sqlite3.Connection, action: str) -> None:
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO event_log (at, actor, action) VALUES (?, ?, ?)",
+            (TS, "test-client", action),
+        )
+
+
+@pytest.mark.parametrize("verb", ["INSERT OR REPLACE", "REPLACE", "INSERT OR IGNORE", "INSERT"])
+def test_history_cannot_be_overwritten_by_conflict_clauses(
+    db: sqlite3.Connection, verb: str
+) -> None:
+    """REPLACE deletes without firing DELETE triggers; the history must still hold."""
+    add_entry(db, "id-1")
+    db.execute(
+        "INSERT INTO entry_revision (entry_id, version, snapshot, changed_at) VALUES (?,?,?,?)",
+        ("id-1", 1, json.dumps({"title": "original"}), TS),
+    )
+    db.execute(
+        "INSERT INTO event_log (at, actor, action) VALUES (?, ?, ?)", (TS, "original", "create")
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            f"{verb} INTO entry_revision (entry_id, version, snapshot, changed_at)"
+            " VALUES (?,?,?,?)",
+            ("id-1", 1, json.dumps({"title": "tampered"}), TS),
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            f"{verb} INTO event_log (seq, at, actor, action) VALUES (1, ?, ?, ?)",
+            (TS, "tampered", "create"),
+        )
+    assert db.execute("SELECT snapshot FROM entry_revision").fetchall() == [
+        (json.dumps({"title": "original"}),)
+    ]
+    assert db.execute("SELECT seq, actor FROM event_log").fetchall() == [(1, "original")]
+
+
+def test_history_still_accepts_new_rows(db: sqlite3.Connection) -> None:
+    add_entry(db, "id-1")
+    for version in (1, 2, 3):
+        db.execute(
+            "INSERT INTO entry_revision (entry_id, version, snapshot, changed_at) VALUES (?,?,?,?)",
+            ("id-1", version, "{}", TS),
+        )
+        db.execute(
+            "INSERT INTO event_log (at, actor, action) VALUES (?, ?, ?)", (TS, "a", "update")
+        )
+    assert db.execute("SELECT count(*) FROM entry_revision").fetchone() == (3,)
+    assert [row[0] for row in db.execute("SELECT seq FROM event_log")] == [1, 2, 3]
+
+
+@pytest.mark.parametrize("verb", ["INSERT", "INSERT OR REPLACE", "INSERT OR IGNORE"])
+@pytest.mark.parametrize("second_id", ["p1", "p2"])
+def test_database_holds_exactly_one_project(
+    db: sqlite3.Connection, verb: str, second_id: str
+) -> None:
+    insert = " INTO project (id, slug, name, created_at, updated_at) VALUES (?,?,?,?,?)"
+    db.execute("INSERT" + insert, ("p1", "first", "First", TS, TS))
+    with pytest.raises(sqlite3.IntegrityError, match="exactly one project"):
+        db.execute(verb + insert, (second_id, "second", "Second", TS, TS))
+    assert db.execute("SELECT id, slug FROM project").fetchall() == [("p1", "first")]
 
 
 def test_self_link_rejected(db: sqlite3.Connection) -> None:
@@ -207,6 +289,7 @@ def test_fts_survives_vacuum(tmp_path: Path) -> None:
     connection = sqlite3.connect(path)
     try:
         connection.executescript(load_schema())
+        connection.executescript(load_schema(FTS_SCHEMA))
         for i in range(5):
             add_entry(connection, f"id-{i}", title=f"Entry {i}", body=f"marker{i}")
         connection.execute("DELETE FROM entry WHERE id IN ('id-0', 'id-2')")
@@ -217,7 +300,7 @@ def test_fts_survives_vacuum(tmp_path: Path) -> None:
             " WHERE entry_fts MATCH 'marker3'"
         ).fetchall()
         assert row == [("id-3",)]
-        connection.execute("INSERT INTO entry_fts(entry_fts) VALUES ('integrity-check')")
+        connection.execute("INSERT INTO entry_fts(entry_fts, rank) VALUES ('integrity-check', 1)")
     finally:
         connection.close()
 
