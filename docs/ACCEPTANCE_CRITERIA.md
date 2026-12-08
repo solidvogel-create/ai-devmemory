@@ -12,10 +12,10 @@ Changes are recorded in the CHANGELOG.
 | AC-M0-01 | All mandatory documents exist and are non-empty | `tests/test_repository_hygiene.py::test_required_document_present` |
 | AC-M0-02 | Competitive analysis covers ≥ 12 tools with license, storage, write dependencies, sources and verification level | `docs/COMPETITIVE_ANALYSIS.md` |
 | AC-M0-03 | At least 5 USP hypotheses, each mapped to a later acceptance criterion | `docs/COMPETITIVE_ANALYSIS.md` §4 |
-| AC-M0-04 | Architecture decisions recorded as ADRs (Nygard) | `docs/DECISIONS.md` (14 ADRs) |
+| AC-M0-04 | Architecture decisions recorded as ADRs (Nygard) | `docs/DECISIONS.md` (14 ADRs at the end of M0) |
 | AC-M0-05 | Package installs in a fresh venv; core has zero runtime dependencies | `pip install -e .[dev]`; `test_core_has_no_runtime_dependencies` |
 | AC-M0-06 | `ai-devmemory --version` and `ai-devmemory env` work | `tests/test_package.py` |
-| AC-M0-07 | Draft data model is executable in SQLite and its documented invariants are enforced | `tests/test_schema_draft.py` |
+| AC-M0-07 | Draft data model is executable in SQLite and its documented invariants are enforced | `tests/test_schema.py` (named `test_schema_draft.py` in M0) |
 | AC-M0-08 | No secrets, private e-mails, machine paths or DB files tracked | `test_no_secrets_private_emails_or_machine_paths`, `test_no_database_files_tracked` |
 | AC-M0-09 | Roadmap lists M0–M6 | `test_roadmap_lists_all_milestones` |
 | AC-M0-10 | `ruff check`, `ruff format --check`, `mypy --strict` and `pytest` pass locally | `docs/TEST_REPORT.md` |
@@ -25,17 +25,17 @@ Changes are recorded in the CHANGELOG.
 
 ## M1 – Functional core
 
-| ID | Criterion |
-|---|---|
-| AC-M1-01 | `init <slug>` creates `<data-home>/projects/<slug>/memory.db` with schema v1; refuses existing projects without `--force`; invalid slugs rejected |
-| AC-M1-02 | `add`, `show`, `list`, `update`, `delete` (soft) for all 9 kinds; kind/status pairs validated; every change writes a revision and an event |
-| AC-M1-03 | `search` returns FTS5 results ranked by bm25; identical results with the LIKE fallback for simple terms (test runs both paths) |
-| AC-M1-04 | `export --format json|markdown` is deterministic (golden-file tests); JSON has `format_version`; it round-trips into a fresh DB without loss |
-| AC-M1-05 | Hostile inputs (SQL meta characters, FTS syntax, 10 MB body, unicode edge cases, path traversal) are rejected or stored as inert data, never crash |
-| AC-M1-06 | Test suite runs with sockets blocked (proves no network I/O) |
-| AC-M1-07 | `doctor` reports integrity check, schema version and last-write age; exit code ≠ 0 on problems |
-| AC-M1-08 | Line coverage ≥ 85 % for `src/`; Ruff and mypy strict clean |
-| AC-M1-09 | CI green on all 9 OS/Python combinations (requires push approval) |
+| ID | Criterion | Evidence |
+|---|---|---|
+| AC-M1-01 | `init <slug>` creates `<data-home>/projects/<slug>/memory.db` with schema v1; refuses existing projects without `--force`; invalid slugs rejected | `tests/test_projects.py`, `tests/test_cli.py` (`test_init_*`), `tests/test_paths.py` |
+| AC-M1-02 | `add`, `show`, `list`, `update`, `delete` (soft) for all 9 kinds; kind/status pairs validated; every change writes a revision and an event | `tests/test_service.py`, `tests/test_cli.py` |
+| AC-M1-03 | `search` returns FTS5 results ranked by bm25; identical results with the LIKE fallback for simple terms (test runs both paths) | `tests/test_search.py` (`test_fts_ranks_by_bm25`, `test_both_engines_find_the_same_entries`) |
+| AC-M1-04 | `export --format json\|markdown` is deterministic (golden-file tests); JSON has `format_version`; it round-trips into a fresh DB without loss | `tests/test_exchange.py`, `tests/golden/` |
+| AC-M1-05 | Hostile inputs (SQL meta characters, FTS syntax, 10 MB body, unicode edge cases, path traversal) are rejected or stored as inert data, never crash | `tests/test_hostile_input.py`, `tests/test_search.py`, `tests/test_exchange.py` (65 invalid and 9 malformed import files), `tests/test_paths.py` |
+| AC-M1-06 | Test suite runs with sockets blocked (proves no network I/O) | autouse fixture in `tests/conftest.py`; `tests/test_no_network.py` |
+| AC-M1-07 | `doctor` reports integrity check, schema version and last-write age; exit code ≠ 0 on problems | `tests/test_doctor.py`, `tests/test_cli.py` (`test_doctor_*`) |
+| AC-M1-08 | Line coverage ≥ 85 % for `src/`; Ruff and mypy strict clean | `docs/TEST_REPORT.md` run M1-1; CI step "Tests with coverage gate" |
+| AC-M1-09 | CI green on all 9 OS/Python combinations (requires push approval) | `docs/TEST_REPORT.md` run M1-2 |
 
 ## M2 – Session and context engine
 

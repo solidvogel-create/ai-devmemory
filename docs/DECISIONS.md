@@ -22,9 +22,16 @@ Status values: `proposed` (agreed direction, not yet implemented or verified),
 | [0012](#adr-0012-english-first-documentation-german-at-m6) | English-first documentation, German at M6 | accepted | 2026-12-08 |
 | [0013](#adr-0013-adrs-in-a-single-decisionsmd) | ADRs in a single DECISIONS.md | accepted | 2026-12-08 |
 | [0014](#adr-0014-toolchain-setuptools-pytest-ruff-mypy-github-actions) | Toolchain: setuptools, pytest, Ruff, mypy, GitHub Actions | accepted | 2026-12-08 |
+| [0015](#adr-0015-schema-v1-frozen-ordered-migrations-optional-search-index) | Schema v1 frozen, ordered migrations, optional search index | accepted | 2026-12-08 |
+| [0016](#adr-0016-search-terms-are-always-literal-text) | Search terms are always literal text | accepted | 2026-12-08 |
+| [0017](#adr-0017-synchronous-writes-with-immediate-transactions-and-version-checks) | Synchronous writes with immediate transactions and version checks | accepted | 2026-12-08 |
+| [0018](#adr-0018-nothing-is-overwritten-export-format-v1-import-and-init---force) | Nothing is overwritten: export format v1, import and `init --force` | accepted | 2026-12-08 |
 
 Deciders for all M0 records: project maintainer (solidvogel-create) with Claude Code as
 AI assistant, under the M0 mandate to take reversible technical decisions autonomously.
+ADR-0015 to ADR-0018 were taken the same way under the M1 mandate. The M1 parts of
+ADR-0007 (synchronous writes, `doctor`) and ADR-0010 (export) are implemented; both stay
+`proposed` until their remaining parts (M2 health header, M5 backups) exist.
 
 ---
 
@@ -329,3 +336,116 @@ tools are dev-extras only.
 ### Alternatives Considered
 - **hatchling / uv / poetry**. *Why not*: an extra tool to learn; setuptools is enough.
   Contributors may still use `uv` (works with standard `pyproject.toml`).
+
+## ADR-0015: Schema v1 frozen, ordered migrations, optional search index
+
+**Date**: 2026-12-08 · **Status**: accepted
+
+### Context
+M0 shipped a draft schema. M1 stores real data, so the schema needs a version that can be
+relied on. Not every SQLite build has FTS5 (ADR-0003), and the M0 draft created the FTS
+table in the same script as the core tables, so a build without FTS5 could not create a
+database at all.
+
+### Decision
+- `schema/v1.sql` is frozen as schema version 1 (stored in `meta.schema_version`). A
+  released schema file is never edited. A change adds a new `(version, file)` pair to
+  `schema.MIGRATIONS`; `repository.migrate` applies the missing steps in order.
+- A database with a higher version than the tool knows is refused (no guessing).
+- The FTS5 index lives in a separate script (`schema/v1_fts.sql`). It is derived data: it
+  can be created later and rebuilt from the `entry` table. It is not part of the version.
+- Two corrections against the draft before the freeze: the anchor path CHECK now rejects
+  only whole `..` segments (OI-17), and `event_log.action` is bounded in shape by the
+  database while the vocabulary lives in the application.
+
+### Alternatives Considered
+- **One script with the FTS table inside.** *Why not*: fails on builds without FTS5.
+- **A migration library (Alembic, yoyo).** *Why not*: a runtime dependency (ADR-0002) for
+  what is a loop over a tuple.
+- **`PRAGMA user_version`.** *Why not*: the `meta` table already exists, is visible in
+  exports and can hold further settings.
+
+### Consequences
+- Old tool versions cannot damage newer databases. Downgrades are not supported.
+- `doctor` must check the index against the data, because the index can be absent or stale.
+
+## ADR-0016: Search terms are always literal text
+
+**Date**: 2026-12-08 · **Status**: accepted
+
+### Context
+FTS5 has its own query language (`OR`, `NOT`, `NEAR`, column filters, prefixes). Search
+input comes from users and, from M3, from AI agents that may relay injected text (T1, T5).
+
+### Decision
+The query is split on whitespace; every term must occur. With FTS5 each term becomes a
+quoted phrase (embedded quotes doubled) passed as a bound parameter. With the LIKE
+fallback the wildcards `%`, `_` and the escape character are escaped. There is no raw
+mode. FTS5 matches whole words, LIKE matches substrings; for whole-word terms both
+return the same entries, which is tested.
+
+### Alternatives Considered
+- **Expose FTS5 syntax (`--raw`).** *Why not*: syntax errors become user-facing, results
+  differ between the two engines, and the grammar is one more injection surface.
+
+### Consequences
+- No prefix or boolean search in M1. If needed later it gets explicit options, not syntax.
+
+## ADR-0017: Synchronous writes with immediate transactions and version checks
+
+**Date**: 2026-12-08 · **Status**: accepted
+
+### Context
+Several AI tools may write to one project at the same time (OI-16). A memory that drops
+or half-applies a write is worse than one that reports an error (ADR-0007).
+
+### Decision
+- Every write is one transaction opened with `BEGIN IMMEDIATE` in WAL mode with a busy
+  timeout of 5 seconds. The entry is read inside that transaction, so concurrent updates
+  are applied one after another instead of overwriting each other.
+- Each change increments `entry.version`, stores a full snapshot in `entry_revision` and
+  appends an `event_log` row in the same transaction.
+- Callers can pass the version they have seen (`--expect-version`); a mismatch is a
+  conflict (exit code 5) and changes nothing.
+- Deleting is a soft delete (`deleted_at`); history stays. There is no queue and no
+  background writer.
+
+### Alternatives Considered
+- **Deferred transactions (SQLite default).** *Why not*: two writers can both read, then
+  one fails halfway with `SQLITE_BUSY` on upgrade.
+- **Last write wins without versions.** *Why not*: silent loss of another tool's change.
+
+### Consequences
+- Writers wait for each other for up to the busy timeout; after that the command fails
+  loudly (exit code 6). Verified with parallel processes in `tests/test_concurrency.py`.
+
+## ADR-0018: Nothing is overwritten: export format v1, import and `init --force`
+
+**Date**: 2026-12-08 · **Status**: accepted
+
+### Context
+ADR-0010 asks for exports that are readable without the tool. Import files are untrusted
+(threat model, boundary B2). Starting a project over must not destroy the old data.
+
+### Decision
+- JSON export format `ai-devmemory-export`, `format_version` 1: the complete project
+  including soft-deleted entries, revisions and events, in a stable order, without
+  timestamps of the export itself. Exporting never writes to the database, so the same
+  data always yields the same bytes. The Markdown export is for reading only; stored text
+  is placed in code fences that are longer than any backtick run inside the text.
+- Import validates the whole file with the same rules as the service layer before any
+  directory or file is created, accepts only the exact key sets of the format, builds the
+  database in a temporary file, runs an integrity check and then moves it into place.
+  Import only creates new projects; an existing project is never touched.
+- `init --force` moves the existing database to `memory.db.bak-<timestamp>`. Nothing is
+  deleted by the tool.
+
+### Alternatives Considered
+- **Merge import into an existing project.** *Why not*: needs conflict rules and identity
+  mapping; planned with backup/restore in M5.
+- **Export with a "generated at" timestamp.** *Why not*: breaks byte-for-byte comparison,
+  which is what makes exports diffable and testable.
+
+### Consequences
+- Backup files accumulate until the user removes them. Signed, checksummed backups remain
+  M5 (ADR-0010).

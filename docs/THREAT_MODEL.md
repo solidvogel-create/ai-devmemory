@@ -1,6 +1,8 @@
 # Threat model
 
-**Status:** M0, 2026-12-08. Review at the end of M3 (MCP) and M5 (backup/restore).
+**Status:** M1, 2026-12-08: controls for T1, T2, T6, T7 (import), T9, T10 and T11 are
+implemented and tested as far as M1 reaches. Review at the end of M3 (MCP) and M5
+(backup/restore).
 Method: assets → trust boundaries → STRIDE threats → controls → verification.
 
 ## 1. Assets
@@ -30,19 +32,19 @@ layer; (B3) context pack → consuming LLM; (B4) service layer → file system.
 
 | ID | STRIDE | Threat | Control | Verified by |
 |---|---|---|---|---|
-| T1 | Tampering | SQL injection through titles, bodies, search terms | Parameterized queries only; FTS input quoted as phrase; no dynamic identifiers | `test_parameterized_query_treats_input_as_data` (M0); M1 fuzz tests |
-| T2 | Tampering / Info disclosure | Path traversal via slug, anchor path, export target, backup archive member ("zip slip") | Slug regex; anchor CHECK constraints; central path validator; archive members validated before extraction | `test_invalid_project_slug_rejected`, `test_anchor_path_traversal_rejected` (M0); M1/M5 tests |
-| T3 | Info disclosure | Agent of project A reads project B | One DB file per project (ADR-0004); MCP server bound to one project | M1/M3 tests |
+| T1 | Tampering | SQL injection through titles, bodies, search terms | Parameterized queries only; FTS input quoted as phrase; no dynamic identifiers | `test_parameterized_query_treats_input_as_data`; M1: `tests/test_search.py` (26 hostile queries on both engines), `tests/test_hostile_input.py` |
+| T2 | Tampering / Info disclosure | Path traversal via slug, anchor path, export target, backup archive member ("zip slip") | Slug regex; anchor CHECK constraints; central path validator; archive members validated before extraction | `test_invalid_project_slug_rejected`, `test_anchor_path_traversal_rejected`; M1: `tests/test_paths.py`, import cases in `tests/test_exchange.py`; archives: M5 |
+| T3 | Info disclosure | Agent of project A reads project B | One DB file per project (ADR-0004); MCP server bound to one project | M1: `tests/test_paths.py`, `tests/test_projects.py`; MCP: M3 |
 | T4 | Elevation | Agent writes without permission | MCP read-only default; per-kind write allowlist; actor logged | M3 tests |
 | T5 | Tampering | Prompt injection stored in memory and replayed into a model | Content treated as data; delimited data blocks + preamble; never executed; manifest shows source and author | M2 golden tests; documented limitation |
-| T6 | Tampering / DoS | Oversized inputs (huge bodies, millions of tags, zip bombs) | DB CHECK limits; app limits; import size cap 50 MiB; uncompressed size cap | `test_size_limits_enforced` (M0); M5 tests |
-| T7 | Tampering | Accidental overwrite of DB on restore/import | Validate first; temp file + integrity_check + atomic replace; `--force` required; previous DB kept | M5 tests |
+| T6 | Tampering / DoS | Oversized inputs (huge bodies, millions of tags, zip bombs) | DB CHECK limits; app limits; import size cap 50 MiB; uncompressed size cap | `test_size_limits_enforced`; M1: 10 MB body, oversized import, deep JSON nesting (`tests/test_hostile_input.py`, `tests/test_exchange.py`); archives: M5 |
+| T7 | Tampering | Accidental overwrite of DB on restore/import | Validate first; temp file + integrity_check + move into place that refuses an existing target; `--force` required; previous DB kept | M1: import and `init --force` in `tests/test_exchange.py`, `tests/test_projects.py`; restore: M5 |
 | T8 | Tampering | Corrupted or modified backup | SHA-256 manifest verified before restore | M5 tests |
-| T9 | Repudiation | Unclear who changed a decision | Append-only `entry_revision` and `event_log` with actor | `test_revision_history_is_append_only`, `test_event_log_is_append_only` (M0) |
-| T10 | DoS (silent) | Capture stops without notice | Synchronous writes; `doctor`; health header with last-write age | M1/M2 tests |
-| T11 | Info disclosure | Secrets pasted into memory and exported | Documentation; secret-pattern warning on write (M1, warn-only); exports are local files | M1 tests |
+| T9 | Repudiation | Unclear who changed a decision | Append-only `entry_revision` and `event_log` with actor | `test_revision_history_is_append_only`, `test_event_log_is_append_only`; M1: `tests/test_service.py`, `tests/test_concurrency.py` |
+| T10 | DoS (silent) | Capture stops without notice | Synchronous writes; `doctor`; health header with last-write age | M1: `tests/test_doctor.py`, rollback test in `tests/test_service.py`; header: M2 |
+| T11 | Info disclosure | Secrets pasted into memory and exported | Documentation; secret-pattern warning on write (warn-only); exports are local files | `test_secret_warnings_name_the_pattern_but_never_the_secret`, `test_secret_warning_goes_to_stderr` |
 | T12 | Info disclosure | Private data or credentials committed to this repository | Hygiene test for secrets, e-mails, machine paths and DB files; synthetic fixtures only | `test_no_secrets_private_emails_or_machine_paths`, `test_no_database_files_tracked` (M0) |
-| T13 | Supply chain | Compromised dependency | Zero runtime deps; dev deps only in CI; actions pinned (SHA pinning: OI-08) | `test_core_has_no_runtime_dependencies` (M0) |
+| T13 | Supply chain | Compromised dependency | Zero runtime deps; dev deps only in CI; actions pinned by commit SHA | `test_core_has_no_runtime_dependencies` (M0) |
 
 ## 4. Known limitations (accepted)
 
@@ -53,6 +55,11 @@ layer; (B3) context pack → consuming LLM; (B4) service layer → file system.
 - **No encryption at rest** in the core. The DB inherits OS file permissions. Full-disk
   encryption is recommended. Optional encryption is an open question (OI-09).
 - **Local malware** with the user's privileges is out of scope.
+- **Files named on the command line** (`--body-file`, `export --output`, the import
+  file) are read or written wherever the local user points. That is intended for the CLI
+  and must be restricted when an AI agent can choose those paths (M3).
+- **The credential warning is a heuristic** with four patterns. It warns, it does not
+  block, and it will miss other secret formats.
 
 ## 5. Security requirements (normative)
 

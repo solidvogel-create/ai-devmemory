@@ -84,6 +84,69 @@ macOS arm64 runners. Only the cancelled jobs were re-run (`gh run rerun --failed
 all passed. After that the PR showed 18/18 successful checks, mergeable, merge state
 `CLEAN`.
 
+## Run M1-1, 2026-12-08: local gates (branch `feature/m1-core`)
+
+**Environment:** Windows 11 (10.0.26300), CPython 3.13.17, SQLite 3.50.4 (FTS5 available),
+virtual environment `.venv`; same tool versions as run M0-1.
+
+| Command | Result |
+|---|---|
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | all files already formatted |
+| `mypy` (strict, `src` + `tests`) | Success: no issues found in 30 source files |
+| `pytest --cov --cov-fail-under=85` | **580 passed, 1 skipped**, 0 failed; coverage of `src/` **98.41 %** (line + branch); gate reached |
+| `pip wheel --no-deps .` → install into a **fresh** venv → `--version`, `env`, `init`, `add`, `search`, `doctor`, `export` | wheel `ai_devmemory-0.1.0.dev0-py3-none-any.whl`; installed with **no other packages**; all commands exit code 0; both schema files are packaged |
+
+The skipped test is `test_project_dir_rejects_symlink_out_of_data_home`: the Windows
+account may not create symbolic links. It runs on Linux and macOS in CI (OI-23).
+
+Uncovered lines: `__main__.py` (runs only in a subprocess), the error branch of the
+SQLite probe in `environment.py`, the POSIX-only permission calls and the moving of
+`-wal`/`-shm` side files in `projects.py`, and two platform branches in `paths.py`.
+
+### Tests by file (581)
+
+| File | Tests | Covers |
+|---|---|---|
+| `tests/test_schema.py` | 53 | schema v1 constraints and triggers, core schema without FTS, anchor paths with dots (OI-17), event action shape, FTS sync and VACUUM |
+| `tests/test_paths.py` | 65 | slug rules incl. Windows device names, data home per platform, traversal, symlink escape, relative paths, move without overwrite |
+| `tests/test_validation.py` | 68 | text (Unicode, control characters, surrogates, limits), kind/status pairs, priority, tags, timestamps, ids, credential warning |
+| `tests/test_projects.py` | 24 | init, refuse existing, `--force` backup, unreadable database, newer schema refused, FTS on/off, later index creation, failed restart, busy checkpoint, creation race |
+| `tests/test_service.py` | 46 | all 9 kinds and default statuses, revision + event per change, optimistic versions, soft delete/restore, prefix ids, filters, rollback of failed writes |
+| `tests/test_search.py` | 85 | bm25 ranking, same results on both engines (11 queries), 26 hostile queries × 2 engines, operators as plain words, LIKE wildcards, index follows updates, error translation |
+| `tests/test_exchange.py` | 87 | golden files (JSON, Markdown), determinism and read-only export, round trip, BOM, never overwrite, 65 invalid and 9 malformed import files, size cap, Markdown fences and escaping |
+| `tests/test_cli.py` | 39 | every command through `main()`, JSON output, exit codes 0–6, body from file/stdin, 10 MB body file, project/actor selection, export file handling |
+| `tests/test_doctor.py` | 12 | healthy report, missing index, stale memory, clock in the future, schema mismatch, broken reference, stale search index |
+| `tests/test_concurrency.py` | 2 | 4 processes × 20 entries with updates; 4 processes updating one entry (20 updates, none lost) |
+| `tests/test_no_network.py` | 16 | sockets blocked; source scan for network, process and code-execution imports and third-party modules |
+| `tests/test_hostile_input.py` | 49 | SQL/markup/Unicode edge texts stored verbatim on both engines, malformed text rejected, 10 MB body refused quickly, hostile identifiers |
+| `tests/test_package.py` | 8 | version, zero runtime dependencies, `--version`, `env`, `python -m` |
+| `tests/test_repository_hygiene.py` | 27 | required documents, secret/e-mail/machine-path scan, no database files |
+
+### Defects found by the tests and the review during M1 (all fixed before the first push)
+
+| Found by | Defect | Fix |
+|---|---|---|
+| `test_force_preserves_an_unreadable_database` | `repository.connect` left the file handle open when a pragma failed; on Windows the unreadable file could not be moved to a backup | connection closed on failure |
+| `test_inconsistent_search_index_is_reported` | `doctor` used the FTS5 integrity check without content comparison; a stale index was reported as consistent | `rank = 1` form, which compares index and data |
+| 10 MB test | text was scanned character by character before its length was checked | length check first |
+| independent review (subagent), confirmed by running | import: list/object values in id fields, huge integers and lone surrogates ended in `TypeError`, `OverflowError` or `UnicodeEncodeError` | type, range and vocabulary checks; remaining database errors become validation errors |
+| independent review | revision snapshots and event entry ids were hardly validated on import | snapshots validated like entries and matched to their revision; ids validated |
+| independent review | `init --force` set the old database aside before the new one was built | new database built first, then swapped |
+| independent review | a blocked WAL checkpoint was treated as successful; the `-wal` file would have been removed | busy flag read; side files move with the backup |
+| independent review | creation race: a second `init`/`import`/`export` could overwrite the first | move into place fails if the target exists |
+| independent review | `export --output` used a fixed `<name>.tmp` | unique temporary file, removed on failure |
+| independent review | Markdown export wrote titles, categories and authors unescaped | Markdown/HTML characters escaped |
+| independent review | `doctor`: a last write dated in the future made every age check pass | reported as a failure beyond 5 minutes of tolerance |
+
+### Environment notes
+
+- The security software of the development machine (Norton AI Agent Protection) blocked
+  writing a test file that contained typical attack strings (system file paths, a common
+  prompt-injection sentence). The protection was not bypassed: the test data now uses
+  neutral synthetic paths and a neutral instruction-shaped sentence
+  (`conftest.INSTRUCTION_TEXT`). The tested behaviour is the same.
+
 ## Not run in M0
 
 | Check | Reason |

@@ -1,0 +1,176 @@
+# AI DevMemory: M1-Abschlussbericht
+
+**Datum:** 2026-12-08 · **Meilenstein:** M1 (Functional Core) · **Branch:**
+`feature/m1-core` (Basis: `main` @ `a91d5bf`) · **Version:** 0.1.0.dev0 ·
+**Status:** umgesetzt, lokal geprüft, **nicht gemergt**. Git- und CI-Daten stehen in
+Abschnitt 10.
+
+Dieser Bericht dient der unabhängigen Abnahme. Er nennt nur Prüfungen, die tatsächlich
+ausgeführt wurden; die Belege stehen in `docs/TEST_REPORT.md`.
+
+## 1. Ergebnis in Kürze
+
+M1 liefert ein lauffähiges Kommandozeilenprogramm. Es legt Projekte an, speichert und
+ändert typisierte Einträge, durchsucht sie, exportiert und importiert sie und prüft den
+Zustand der Datenbank. Die Abnahmekriterien AC-M1-01 bis AC-M1-08 sind lokal erfüllt;
+AC-M1-09 (CI) ist in Abschnitt 10 belegt.
+
+| Prüfung | Ergebnis (lokal, Windows 11, Python 3.13.17, SQLite 3.50.4) |
+|---|---|
+| `ruff check .` | bestanden |
+| `ruff format --check .` | bestanden |
+| `mypy` (strict, `src` + `tests`) | keine Fehler in 30 Dateien |
+| `pytest --cov --cov-fail-under=85` | 580 bestanden, 1 übersprungen, 0 fehlgeschlagen |
+| Coverage von `src/` (Zeilen + Zweige) | 98,41 % (Schwelle 85 %) |
+| Wheel in frischer Umgebung | installiert ohne weitere Pakete; `init`, `add`, `search`, `doctor`, `export` laufen |
+
+Der übersprungene Test prüft einen Symlink, der aus dem Datenverzeichnis herausführt. Das
+Windows-Konto darf keine Symlinks anlegen; der Test läuft in der CI unter Linux und macOS.
+
+## 2. Offener Punkt vor der Abnahme: Zusatzanforderungen aus der ChatGPT-Abnahme
+
+Der Auftrag verweist auf „zusätzliche Anforderungen aus der unabhängigen
+ChatGPT-Abnahme". Diese Anforderungen lagen nicht vor: nicht im Auftragstext, nicht im
+Repository und nicht als Kommentar oder Review an PR #1. M1 wurde deshalb gegen die
+Masteranweisung und die Abnahmekriterien AC-M1-01 bis AC-M1-09 gebaut. Sobald die Liste
+vorliegt, wird sie Punkt für Punkt gegen diesen Stand geprüft; fehlende Punkte werden
+vor dem Merge ergänzt (OI-19).
+
+## 3. Umgesetzter Funktionsumfang
+
+| Bereich | Umsetzung |
+|---|---|
+| Datenbank | SQLite, eine Datei je Projekt: `<Datenverzeichnis>/projects/<slug>/memory.db`. Schema v1 eingefroren (`schema/v1.sql`), Migrationsliste, Datenbanken neuerer Versionen werden abgelehnt. WAL-Modus, Fremdschlüssel aktiv |
+| Datenmodelle | `Project`, `Entry`, `SearchHit`, `Check` als unveränderliche Datenklassen; 9 Eintragsarten mit eigenen Statuswerten; Grenzwerte zentral in `models.py` |
+| Projektverwaltung | `init` (mit `--name`, `--description`, `--force`), `projects` |
+| Einträge speichern und abrufen | `add`, `show`, `list` (Filter nach Art, Status, Tags), `update`, `delete` (weich), `restore`. Jede Änderung schreibt in einer Transaktion: Eintrag, vollständigen Revisionsstand, Ereignis im Audit-Log |
+| Suche | `search`: FTS5 mit bm25-Rangfolge; LIKE-Ersatz für Projekte ohne Index. Suchbegriffe sind immer wörtlicher Text |
+| CLI | 13 Kommandos, `--json`, Exit-Codes 0–6, Projekt und Autor über Option oder Umgebungsvariable |
+| Export | JSON (`format_version` 1, vollständig und byte-identisch wiederholbar) und Markdown (lesbar, aktuelle Einträge) |
+| Import | JSON-Export in ein **neues** Projekt; vollständige Prüfung vor dem ersten Schreibzugriff |
+| Zustandsprüfung | `doctor`: Schema-Version, Integritätsprüfung, Fremdschlüssel, Suchindex gegen Datenbestand, Anzahl Einträge, Alter des letzten Schreibvorgangs; Exit-Code 1 bei Problemen |
+| Automatisierte Tests | 581 Tests in 14 Dateien, siehe Abschnitt 6 |
+
+Bewusst **nicht** in M1 (spätere Meilensteine laut Masteranweisung): Sitzungen und
+Kontextpakete (M2), MCP und Tool-Anbindung (M3), Verknüpfungen, Code-Anker und Obsidian
+(M4), Backup und Wiederherstellung (M5). Die Tabellen für Sitzungen, Verknüpfungen und
+Anker existieren bereits und werden von Export und Import mitgeführt.
+
+## 4. Abnahmekriterien
+
+| ID | Kriterium | Status | Beleg |
+|---|---|---|---|
+| AC-M1-01 | `init` legt die Datenbank mit Schema v1 an, lehnt vorhandene Projekte ohne `--force` und ungültige Namen ab | ✅ | `tests/test_projects.py`, `tests/test_cli.py`, `tests/test_paths.py` |
+| AC-M1-02 | Einträge aller 9 Arten; Art/Status geprüft; Revision und Ereignis je Änderung | ✅ | `tests/test_service.py`, `tests/test_cli.py` |
+| AC-M1-03 | FTS5 mit bm25; gleiche Treffer mit LIKE-Ersatz | ✅ | `tests/test_search.py` |
+| AC-M1-04 | Export deterministisch (Golden Files), `format_version`, verlustfreier Rundlauf | ✅ | `tests/test_exchange.py`, `tests/golden/` |
+| AC-M1-05 | Feindliche Eingaben werden abgelehnt oder als reine Daten gespeichert | ✅ | `tests/test_hostile_input.py`, `tests/test_search.py`, `tests/test_exchange.py` |
+| AC-M1-06 | Testlauf mit gesperrten Sockets | ✅ | `tests/conftest.py`, `tests/test_no_network.py` |
+| AC-M1-07 | `doctor` mit Exit-Code bei Problemen | ✅ | `tests/test_doctor.py`, `tests/test_cli.py` |
+| AC-M1-08 | Coverage ≥ 85 %, Ruff und mypy sauber | ✅ | 98,41 %, `docs/TEST_REPORT.md` Lauf M1-1 |
+| AC-M1-09 | CI grün auf 9 Kombinationen | siehe Abschnitt 10 | `docs/TEST_REPORT.md` Lauf M1-2 |
+
+## 5. Architekturentscheidungen in M1 (`docs/DECISIONS.md`)
+
+| ADR | Entscheidung | Kern |
+|---|---|---|
+| 0015 | Schema v1 eingefroren, Migrationsliste, Suchindex optional | Veröffentlichte Schemadateien werden nie geändert; der FTS5-Index ist abgeleitet und neu aufbaubar |
+| 0016 | Suchbegriffe sind immer wörtlicher Text | Keine Abfragesprache, kein Rohmodus; gleiche Regeln für beide Suchwege |
+| 0017 | Synchrone Schreibvorgänge mit `BEGIN IMMEDIATE` und Versionsprüfung | Gleichzeitige Schreiber werden nacheinander ausgeführt; kein stiller Verlust |
+| 0018 | Nichts wird überschrieben | Import nur in neue Projekte; `init --force` behält die alte Datenbank als Sicherungsdatei |
+
+Vom Entwurf abweichend vor dem Einfrieren: Die Pfadprüfung für Code-Anker lehnt nur noch
+ganze `..`-Segmente ab (OI-17), und die Form von `event_log.action` prüft die Datenbank,
+den Wortschatz die Anwendung.
+
+## 6. Tests und Sicherheitsprüfungen
+
+| Datei | Tests | Inhalt |
+|---|---|---|
+| `test_schema.py` | 53 | Regeln und Trigger des Schemas |
+| `test_paths.py` | 65 | Projektnamen, Datenverzeichnis je Betriebssystem, Pfadausbruch |
+| `test_validation.py` | 68 | Texte, Art/Status, Tags, Zeitstempel, Kennungen |
+| `test_projects.py` | 24 | Anlegen, Neustart mit Sicherung, defekte und neuere Datenbanken |
+| `test_service.py` | 46 | Einträge, Historie, Versionskonflikte, Rollback |
+| `test_search.py` | 85 | Rangfolge, beide Suchwege, 26 feindliche Abfragen |
+| `test_exchange.py` | 87 | Golden Files, Rundlauf, 65 manipulierte und 9 defekte Importdateien |
+| `test_cli.py` | 39 | alle Kommandos, Exit-Codes, Dateien und Standardeingabe |
+| `test_doctor.py` | 12 | gesunde und gestörte Datenbanken |
+| `test_concurrency.py` | 2 | 4 gleichzeitige Prozesse |
+| `test_no_network.py` | 16 | Socket-Sperre, Quelltextprüfung auf Netzwerk-, Prozess- und Ausführungsfunktionen |
+| `test_hostile_input.py` | 49 | SQL-, Markup- und Unicode-Grenzfälle, 10-MB-Text |
+| `test_package.py` | 8 | Version, keine Laufzeitabhängigkeiten |
+| `test_repository_hygiene.py` | 27 | Pflichtdokumente, keine Zugangsdaten, E-Mails, Rechnerpfade, Datenbankdateien |
+
+Sicherheitsprüfungen im Einzelnen:
+
+- **SQL:** ausschließlich gebundene Parameter; Texte mit SQL-Zeichen werden unverändert
+  gespeichert und ändern nichts anderes.
+- **Suche:** Operatoren und Platzhalter wirken in keinem der beiden Suchwege.
+- **Pfade:** Projektnamen und Importinhalte können das Datenverzeichnis nicht verlassen.
+- **Import:** 74 ungültige Dateien werden abgelehnt, ohne dass ein Verzeichnis oder eine
+  Datei zurückbleibt; Größenbegrenzung 50 MiB.
+- **Kein Netzwerk:** Der gesamte Testlauf läuft mit gesperrten Sockets; der Quelltext
+  importiert keine Netzwerk-, Prozess- oder Ausführungsmodule.
+- **Gespeicherte Inhalte sind Daten:** Im Markdown-Export stehen Texte in Code-Blöcken,
+  die der Text nicht schließen kann; einzeilige Felder werden maskiert.
+- **Unabhängige Review:** Ein zweiter Agent hat den Quelltext ohne Schreibrechte geprüft
+  und acht Mängel gemeldet (Abschnitt 8). Alle sind behoben und durch Tests abgesichert.
+
+## 7. Erstellte und geänderte Dateien
+
+| Bereich | Dateien |
+|---|---|
+| Neu in `src/ai_devmemory/` | `errors.py`, `models.py`, `validation.py`, `paths.py`, `repository.py`, `projects.py`, `service.py`, `exchange.py`, `doctor.py`, `schema/v1_fts.sql` |
+| Geändert in `src/ai_devmemory/` | `cli.py`, `environment.py`, `__init__.py`, `schema/__init__.py`; `schema/v1_draft.sql` → `schema/v1.sql` |
+| Neu in `tests/` | `test_paths.py`, `test_validation.py`, `test_projects.py`, `test_service.py`, `test_search.py`, `test_exchange.py`, `test_cli.py`, `test_doctor.py`, `test_concurrency.py`, `test_no_network.py`, `test_hostile_input.py`, `golden/export.json`, `golden/export.md` |
+| Geändert in `tests/` | `conftest.py`; `test_schema_draft.py` → `test_schema.py` |
+| Dokumentation | `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/THREAT_MODEL.md`, `docs/TEST_STRATEGY.md`, `docs/TEST_REPORT.md`, `docs/ACCEPTANCE_CRITERIA.md`, `docs/PROJECT_STATUS.md`, `docs/OPEN_ISSUES.md`, dieser Bericht |
+| Build und CI | `pyproject.toml` (Version), `.github/workflows/ci.yml` (Actions per Commit-SHA, Coverage-Schwelle) |
+
+## 8. Kritische Selbstprüfung: gefundene und behobene Fehler
+
+Alle Fehler wurden vor dem ersten Push gefunden und behoben. Keine Prüfung wurde dafür
+abgeschwächt.
+
+| Gefunden durch | Fehler | Behebung |
+|---|---|---|
+| Test | Nicht lesbare Datenbankdatei blieb unter Windows gesperrt und ließ sich nicht sichern | Verbindung wird bei Fehlern geschlossen |
+| Test | `doctor` verglich den Suchindex nicht mit den Daten und hätte einen veralteten Index als in Ordnung gemeldet | Prüfung mit Datenabgleich |
+| Test | Übergroßer Text wurde erst zeichenweise geprüft, dann abgelehnt | Längenprüfung zuerst |
+| Review | Manipulierte Importdateien (Listen statt Kennungen, sehr große Zahlen, ungültige Unicode-Zeichen) führten zu Programmabbrüchen statt zu einer Fehlermeldung | Typ-, Bereichs- und Wortschatzprüfungen; Datenbankfehler werden zu Validierungsfehlern |
+| Review | Revisionsstände und Ereignis-Kennungen wurden beim Import kaum geprüft | gleiche Regeln wie für Einträge |
+| Review | `init --force` konnte bei einem Fehler ohne aktive Datenbank enden | neue Datenbank wird erst fertig gebaut, dann getauscht |
+| Review | Bei blockiertem Checkpoint wären Daten aus dem Write-Ahead-Log in der Sicherung verloren gegangen | Begleitdateien wandern mit der Sicherung |
+| Review | Zwei gleichzeitige `init`-, `import`- oder `export`-Aufrufe konnten sich überschreiben | Ablegen schlägt fehl, wenn das Ziel existiert |
+| Review | Markdown-Export schrieb Titel, Kategorie und Autor unmaskiert | Maskierung |
+| Review | Ein Zeitstempel in der Zukunft ließ jede Altersprüfung bestehen | wird als Fehler gemeldet |
+
+Zwei meiner eigenen Testannahmen waren falsch und wurden korrigiert (Rangfolge ohne
+Spaltengewichtung; ein zweiter berechtigter Treffer). Der Programmcode war dort richtig.
+
+**Hinweis zur Entwicklungsumgebung:** Die Schutzsoftware des Entwicklungsrechners hat das
+Schreiben einer Testdatei mit typischen Angriffszeichenketten blockiert. Der Schutz wurde
+nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher Prüfwirkung.
+
+## 9. Risiken und Grenzen
+
+| Risiko oder Grenze | Einordnung |
+|---|---|
+| Zusatzanforderungen der ChatGPT-Abnahme unbekannt (OI-19) | vor dem Merge zu klären |
+| LIKE-Ersatz nur mit abgeschaltetem Index getestet, nicht auf einem SQLite ohne FTS5 | alle CI-Rechner liefern FTS5 mit |
+| FTS5 findet ganze Wörter, LIKE auch Wortteile (OI-20) | dokumentiert, getestet |
+| Warnung vor Zugangsdaten kennt vier Muster und blockiert nicht | Heuristik, dokumentiert |
+| Feste Wartezeit von 5 Sekunden für gleichzeitige Schreiber (OI-24) | bei Überschreitung Exit-Code 6, kein stiller Verlust |
+| Sicherungsdateien von `init --force` werden nie gelöscht (OI-22) | Aufräumen in M5 |
+| Keine Verschlüsselung der Datenbank (OI-09) | wie in M0 dokumentiert |
+
+## 10. Git-Status und GitHub-Links
+
+Wird nach dem Push ergänzt: Commits, Pull Request und CI-Ergebnisse.
+
+## 11. Nächste Schritte
+
+1. Unabhängige Abnahme von M1 und Übermittlung der Zusatzanforderungen (OI-19).
+2. Merge des M1-Pull-Requests nur nach ausdrücklicher Freigabe.
+3. M2: Sitzungen, Übergaben, Entscheidungslog, deterministische Kontextpakete.

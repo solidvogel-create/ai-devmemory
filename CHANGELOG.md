@@ -6,6 +6,44 @@ All notable changes are documented here. Format based on
 
 ## [Unreleased]
 
+### Added (M1, 2026-12-08, branch `feature/m1-core`)
+- Schema v1 frozen (`schema/v1.sql`), ordered migrations, optional FTS5 index in its own
+  script (`schema/v1_fts.sql`); databases from a newer tool version are refused.
+- Project management: `init` (with `--force`, which keeps the old database as a backup
+  file) and `projects`. One database per project under the data home.
+- Entries of all 9 kinds: `add`, `show`, `list`, `update`, `delete` (soft), `restore`.
+  Kind/status pairs, sizes and characters are validated; every change writes a revision
+  snapshot and an audit event in one transaction; `--expect-version` detects conflicts.
+- `search`: FTS5 ranked by bm25 with a LIKE fallback; terms are always literal text.
+- `export` as deterministic JSON (`format_version` 1, lossless) or Markdown; `import`
+  of a JSON export into a new project after full validation.
+- `doctor`: schema version, integrity, foreign keys, search index against the data,
+  entry counts, age of the last write; exit code 1 on problems.
+- Exit codes 0–6, `--json` output, settings through `AI_DEVMEMORY_HOME`,
+  `AI_DEVMEMORY_PROJECT`, `AI_DEVMEMORY_ACTOR`, `AI_DEVMEMORY_DISABLE_FTS`.
+- Warning (never blocking) when an entry looks like it contains a credential.
+- 502 new tests: service, search on both engines, golden-file exports, round trip,
+  invalid and hostile import files, CLI, concurrency with parallel processes, a
+  no-network guard and a source scan. Coverage gate of 85 % in CI.
+- ADR-0015 to ADR-0018.
+
+### Changed (M1)
+- `schema/v1_draft.sql` became `schema/v1.sql`. Against the draft: the anchor path check
+  rejects only whole `..` segments (OI-17); the shape of `event_log.action` is checked by
+  the database, its vocabulary by the application; the FTS5 table moved to its own file.
+- Version `0.1.0.dev0`. GitHub Actions are pinned by commit SHA (OI-08).
+
+### Fixed (M1, found by tests and an independent review before the first push)
+- `doctor` did not compare the search index with the data and would have reported a
+  stale index as consistent.
+- A database file that cannot be opened stayed locked on Windows.
+- Crafted import files could end in a traceback instead of a validation error; revision
+  snapshots and event entry ids were not validated.
+- `init --force` could leave the project without an active database if the rebuild
+  failed; data only present in the write-ahead log could be missing from the backup.
+- Two processes creating the same project or export file could overwrite each other.
+- Markdown export: titles, categories, authors and the project name are now escaped.
+
 ### Added (M0, 2026-12-08, branch `feature/m0-foundation`)
 - Python package skeleton (`src/ai_devmemory`) with zero runtime dependencies.
 - CLI `ai-devmemory` with `--version` and `env` (Python/SQLite capability check).

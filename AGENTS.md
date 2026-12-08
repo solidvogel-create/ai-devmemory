@@ -17,7 +17,7 @@ pip install -e ".[dev]"     # setup inside .venv
 ruff check .                # lint
 ruff format .               # format
 mypy                        # strict type check (src + tests)
-pytest                      # tests
+pytest --cov --cov-fail-under=85   # tests with the coverage gate
 ai-devmemory env            # capability check
 ```
 
@@ -42,8 +42,9 @@ ai-devmemory env            # capability check
 ## Layout
 
 ```
-src/ai_devmemory/        package (cli, environment, schema/)
-tests/                   pytest suite (synthetic data)
+src/ai_devmemory/        package: cli, service, repository, projects, exchange, doctor,
+                         validation, paths, models, errors, environment, schema/
+tests/                   pytest suite (synthetic data); golden/ holds expected exports
 docs/                    architecture, ADRs, threat model, status, reports
 .github/workflows/       CI (Windows/Linux/macOS × Python 3.11–3.13)
 ```
