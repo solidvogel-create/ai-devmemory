@@ -144,6 +144,16 @@ beim ersten Versuch **9/9 Jobs grün**, keine Korrekturen nötig. Jeder Job füh
 FTS5 war auf allen Runnern verfügbar. Nach der CI wurden die lokalen Prüfungen wiederholt,
 alle grün.
 
+**CI auf dem PR-Stand `2750bf0`:** Push-Lauf [48076853351](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076853351) und
+Pull-Request-Lauf [48076861762](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076861762), zusammen **18/18 Jobs grün**, jeweils
+79 Tests bestanden.
+
+Drei macOS-Jobs wurden vorher abgebrochen, ohne dass ein einziger Schritt lief. GitHub
+meldete „job was not acquired by Runner“ und Kapazitätsengpässe bei macOS-Runnern; es
+waren also keine Testfehler. Nur diese Jobs wurden neu gestartet (`gh run rerun --failed`)
+und liefen dann grün. Code wurde dafür nicht geändert. Details in `docs/TEST_REPORT.md`
+(Lauf M0-4).
+
 **Nicht ausgeführt:**
 - LIKE-Fallback ohne FTS5: Er wird erst in M1 implementiert, und kein Runner hat ein
   SQLite ohne FTS5.
@@ -202,8 +212,9 @@ gehindert; er bleibt dort liegen. Auf das Repository hat das alles keinen Einflu
 - **Branch:** [`feature/m0-foundation`](https://github.com/solidvogel-create/ai-devmemory/tree/feature/m0-foundation), basiert auf
   `main` @ [`b2e3fc0`](https://github.com/solidvogel-create/ai-devmemory/commit/b2e3fc0). `main` ist unverändert.
 - **Pull Request:** [#1 „M0: analysis, architecture and project foundation“](https://github.com/solidvogel-create/ai-devmemory/pull/1),
-  Status offen, mergeable, nicht gemergt.
-- **CI:** [Lauf 48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848) auf `31ea5ec`, 9/9 grün.
+  Status offen, mergeable, Merge-Status `CLEAN`, 18/18 Checks erfolgreich, nicht gemergt.
+- **CI:** [Lauf 48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848) auf `31ea5ec`, 9/9 grün;
+  auf `2750bf0` [Lauf 48076853351](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076853351) und [Lauf 48076861762](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076861762), 18/18 grün.
 - **Autor und Committer** aller M0-Commits: GitHub-noreply-Adresse.
 
 | Commit | Nachricht |
@@ -215,9 +226,11 @@ gehindert; er bleibt dort liegen. Auf das Repository hat das alles keinen Einflu
 | [`1e7e24d`](https://github.com/solidvogel-create/ai-devmemory/commit/1e7e24d) | Add repository hygiene tests and M0 status, test report and open issues |
 | [`a555849`](https://github.com/solidvogel-create/ai-devmemory/commit/a555849) | Add M0 completion report (German) for independent review |
 | [`31ea5ec`](https://github.com/solidvogel-create/ai-devmemory/commit/31ea5ec) | Record switch to GitHub noreply commit address (OI-10) |
+| [`2750bf0`](https://github.com/solidvogel-create/ai-devmemory/commit/2750bf0) | Record first CI results, PR link and commit SHAs in M0 documents |
 
-Nach diesen sieben Commits folgt ein letzter Dokumentations-Commit. Er trägt die
-CI-Ergebnisse und diese Links in den Bericht ein; seine eigene CI steht im PR.
+Ein abschließender Dokumentations-Commit trägt den finalen CI-Status und die
+korrigierten Kriterien AC-M0-11 und AC-M0-13 ein. Seine SHA und seine CI stehen im PR
+und in der Übergabe; ein Dokument kann seine eigene SHA nicht enthalten.
 
 Prüfbefehle:
 `git log --oneline origin/main..origin/feature/m0-foundation` ·

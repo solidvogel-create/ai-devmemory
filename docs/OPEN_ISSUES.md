@@ -34,10 +34,13 @@ Updated: 2026-12-08 (end of M0). IDs are stable; closed items stay with their re
 
 - Only `--version` and `env` exist; there is no memory functionality yet.
 - The schema is a **draft**; M1 may still change it (then it gets frozen and versioned).
-- CI ran once (9/9 green). The LIKE fallback for SQLite builds without FTS5 is untested
+- CI is green on all 9 OS/Python combinations. The LIKE fallback for SQLite builds without FTS5 is untested
   because every runner ships FTS5 (implementation and tests in M1).
 - The CI workflow triggers on both `push` to `feature/**` and `pull_request`, so PR
   updates run the matrix twice. Acceptable for now; revisit with OI-08.
+- GitHub-hosted macOS runners were short of capacity on 2026-12-08: three macOS jobs were
+  cancelled before starting ("job was not acquired by Runner") and passed after re-runs.
+  No code change was involved.
 - Competitive analysis: some claims rely on secondary sources (marked S/n/v).
 
 ## Environment issues during M0 (not project defects)

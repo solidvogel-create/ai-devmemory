@@ -62,6 +62,28 @@ is covered by tests from M1 on (AC-M1-03).
 Same environment as M0-1, on commit `31ea5ec`: `ruff check .` passed, `ruff format
 --check .` 28 files formatted, `mypy` no issues in 10 files, `pytest -q` 79 passed.
 
+## Run M0-4, 2026-12-08: GitHub Actions CI on the PR head
+
+**Commit:** `2750bf0ac4fc06a83af8d27b9ee2b33dc132691e` (documentation only) · PR
+[#1](https://github.com/solidvogel-create/ai-devmemory/pull/1).
+
+| Run | Event | Final result |
+|---|---|---|
+| [48076853351](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076853351) | push | 9/9 green (attempt 3) |
+| [48076861762](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076861762) | pull_request | 9/9 green (attempt 2) |
+
+Every job reported `79 passed`, with the same Python and SQLite versions as run M0-2.
+
+**Cancellations (infrastructure, not test failures):**
+- Push run: macOS/3.11 was cancelled in attempts 1 and 2.
+- Pull-request run: macOS/3.13 was cancelled in attempt 1.
+
+All three had 0 executed steps. GitHub's annotation: "The job was not acquired by Runner of
+type hosted even after multiple attempts", plus a notice about capacity constraints on
+macOS arm64 runners. Only the cancelled jobs were re-run (`gh run rerun --failed`), and
+all passed. After that the PR showed 18/18 successful checks, mergeable, merge state
+`CLEAN`.
+
 ## Not run in M0
 
 | Check | Reason |

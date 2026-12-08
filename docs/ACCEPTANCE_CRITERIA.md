@@ -19,9 +19,9 @@ Changes are recorded in the CHANGELOG.
 | AC-M0-08 | No secrets, private e-mails, machine paths or DB files tracked | `test_no_secrets_private_emails_or_machine_paths`, `test_no_database_files_tracked` |
 | AC-M0-09 | Roadmap lists M0–M6 | `test_roadmap_lists_all_milestones` |
 | AC-M0-10 | `ruff check`, `ruff format --check`, `mypy --strict` and `pytest` pass locally | `docs/TEST_REPORT.md` |
-| AC-M0-11 | CI workflow defined for Windows/Linux/macOS × Python 3.11–3.13 | `.github/workflows/ci.yml` (runs only after a push; not executed in M0) |
+| AC-M0-11 | CI workflow defined for Windows/Linux/macOS × Python 3.11–3.13 and green | `.github/workflows/ci.yml`; first run [48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848) 9/9 green; CI on `2750bf0`: push run [48076853351](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076853351) and pull_request run [48076861762](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48076861762), 18/18 jobs green |
 | AC-M0-12 | Threat model with security requirements | `docs/THREAT_MODEL.md` |
-| AC-M0-13 | All work on branch `feature/m0-foundation`, committed locally, nothing pushed | `git status`, `git log origin/main..HEAD` |
+| AC-M0-13 | All work on branch `feature/m0-foundation`; pushed only after explicit approval; PR against `main` open, not merged; no force-push | `git log origin/main..origin/feature/m0-foundation`; [PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1) |
 
 ## M1 – Functional core
 
