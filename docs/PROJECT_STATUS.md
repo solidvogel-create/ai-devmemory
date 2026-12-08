@@ -47,4 +47,5 @@ maintainer has reviewed M0.
 
 1. `git switch feature/m0-foundation` (or the M1 branch once created).
 2. Activate `.venv`, run the quality gates from CONTRIBUTING.md.
-3. Read `docs/OPEN_ISSUES.md`, especially OI-10 (author e-mail) and OI-11 (push).
+3. Read `docs/OPEN_ISSUES.md`, especially OI-11 (push approval). Commits use the
+   GitHub noreply address configured in the repository-local Git config (OI-10).

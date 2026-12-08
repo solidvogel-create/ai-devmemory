@@ -6,7 +6,7 @@ Updated: 2026-12-08 (end of M0). IDs are stable; closed items stay with their re
 
 | ID | Question | Recommendation | Blocking |
 |---|---|---|---|
-| OI-10 | **Commit author e-mail.** Existing and new local commits use the maintainer's personal e-mail. After a push it is public in the history. | Before the first push, switch to the GitHub noreply address (`<id>+<user>@users.noreply.github.com`) and rewrite the unpushed M0 commits (`git rebase --exec "git commit --amend --reset-author --no-edit"`). The 6 commits already on GitHub already expose it. | Push |
+| OI-10 | **Commit author e-mail.** ✅ Resolved 2026-12-08: the maintainer chose the GitHub noreply address. The repository-local Git identity uses it, and all unpushed M0 commits were rewritten with it. Remaining: the 6 commits already on `origin/main` still carry the personal address; changing them would require a force-push to `main` (not planned). | Optional: enable "Block command line pushes that expose my email" in GitHub e-mail settings | – |
 | OI-11 | Push `feature/m0-foundation` and open a PR? | Yes, after review; needed for the first CI run (AC-M0-11, AC-M1-09) | M1 CI |
 | OI-12 | Enable GitHub private vulnerability reporting | Yes (repository settings) | No |
 

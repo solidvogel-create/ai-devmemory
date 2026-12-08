@@ -150,8 +150,9 @@ Umgebung: Windows 11, CPython 3.13.17, SQLite 3.50.4. Details stehen in
 ## 8. Offene Punkte (Auszug aus `docs/OPEN_ISSUES.md`)
 
 **Entscheidungen des Maintainers:**
-- **OI-10:** Die Commit-E-Mail ist die private Adresse (wie in den vorhandenen
-  Commits). Vor einem Push empfiehlt sich die GitHub-noreply-Adresse.
+- **OI-10 (erledigt):** Die lokalen M0-Commits wurden auf die GitHub-noreply-Adresse
+  umgeschrieben. Die 6 Commits, die schon auf `origin/main` liegen, behalten die alte
+  Adresse; sie zu ändern, würde einen Force-Push auf `main` erfordern.
 - **OI-11:** Push und Pull Request für den ersten CI-Lauf.
 - **OI-12:** Private Vulnerability Reporting aktivieren.
 
@@ -182,7 +183,9 @@ gehindert; er bleibt dort liegen. Auf das Repository hat das alles keinen Einflu
 ```
 Branch feature/m0-foundation (lokal, kein Upstream), Arbeitsbaum sauber.
 origin hat nur main @ b2e3fc0, also wurde nichts gepusht.
-Lokale Commits über origin/main hinaus: 6 (fünf Arbeitscommits und dieser Bericht).
+Lokale Commits über origin/main hinaus: 7 (fünf Arbeitscommits, dieser Bericht und die
+Umstellung auf die noreply-Adresse). Alle mit Autor und Committer
+<ID>+solidvogel-create@users.noreply.github.com.
 ```
 
 Prüfbefehl: `git log --oneline origin/main..feature/m0-foundation`
