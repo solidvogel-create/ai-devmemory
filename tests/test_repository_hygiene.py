@@ -8,8 +8,10 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+from collections.abc import Mapping
 
 import pytest
 
@@ -163,9 +165,29 @@ COMMITS_WITH_PERSONAL_ADDRESS = frozenset(
 )
 
 
+def _trial_merge_commit(environ: Mapping[str, str]) -> str | None:
+    """The throwaway merge commit of a pull-request CI run, if this is one.
+
+    GitHub builds it only for the run (``refs/pull/<n>/merge``) and writes the account's
+    primary address into it. It is on no branch, so it is not part of the history.
+    """
+    if re.fullmatch(r"refs/pull/\d+/merge", environ.get("GITHUB_REF", "")):
+        return environ.get("GITHUB_SHA") or None
+    return None
+
+
+def test_trial_merge_commit_is_recognised_only_on_pull_request_refs() -> None:
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    assert _trial_merge_commit({"GITHUB_REF": "refs/pull/7/merge", "GITHUB_SHA": sha}) == sha
+    assert _trial_merge_commit({"GITHUB_REF": "refs/heads/main", "GITHUB_SHA": sha}) is None
+    assert _trial_merge_commit({"GITHUB_REF": "refs/pull/7/head", "GITHUB_SHA": sha}) is None
+    assert _trial_merge_commit({"GITHUB_REF": "refs/pull/7/merge"}) is None
+    assert _trial_merge_commit({}) is None
+
+
 def test_no_new_commit_exposes_a_personal_address() -> None:
     result = subprocess.run(
-        ["git", "log", "--all", "--format=%h %ae %ce"],
+        ["git", "log", "--all", "--format=%H %ae %ce"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -173,11 +195,14 @@ def test_no_new_commit_exposes_a_personal_address() -> None:
         timeout=60,
     )
     allowed = (*ALLOWED_EMAIL_DOMAINS, "noreply" + "@" + "github.com")
+    trial_merge = _trial_merge_commit(os.environ)
     exposed = set()
     for line in result.stdout.splitlines():
-        short, *addresses = line.split()
+        commit, *addresses = line.split()
+        if commit == trial_merge:
+            continue
         if any(not address.lower().endswith(allowed) for address in addresses):
-            exposed.add(short[:7])
+            exposed.add(commit[:7])
     assert exposed <= COMMITS_WITH_PERSONAL_ADDRESS, "a new commit carries a personal address"
 
 

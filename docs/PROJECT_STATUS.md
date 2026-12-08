@@ -33,7 +33,7 @@ exist yet (M2, M3).
 | Package `ai_devmemory` | 12 modules: `cli`, `service`, `repository`, `projects`, `exchange`, `doctor`, `validation`, `paths`, `models`, `errors`, `environment`, `schema` |
 | Commands | `env`, `init`, `projects`, `add`, `show`, `list`, `update`, `delete`, `restore`, `search`, `export`, `import`, `doctor` |
 | Data model | `schema/v1.sql` frozen as version 1; `schema/v1_fts.sql` optional index |
-| Tests | 602; locally 601 passed and 1 skipped (no symlink rights on the developer account); coverage 98–99 % |
+| Tests | 603; locally 602 passed and 1 skipped (no symlink rights on the developer account); coverage 98–99 % |
 | CI | GitHub Actions matrix, actions pinned by SHA, coverage gate 85 % |
 | Docs | all mandatory files current; ADR-0015 to ADR-0018 added |
 

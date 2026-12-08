@@ -193,6 +193,20 @@ New tests (21): `test_schema.py` 53 → 64, `test_repository_hygiene.py` 27 → 
 `test_projects.py` 24 → 25; `test_validation.py` checks 10 instead of 4 warning patterns.
 Total 602.
 
+**First CI run on this change failed, cause fixed.** Pull-request run 48126745812 on
+`2a957d1`: 1 failed, 601 passed in the jobs that ran.
+`test_no_new_commit_exposes_a_personal_address` flagged `c66df35`. That is the throwaway
+merge commit GitHub builds for a pull-request run (`refs/pull/2/merge`); GitHub writes
+the account's primary address into it. It is on no branch. The test now leaves out
+exactly that commit (`GITHUB_SHA` when `GITHUB_REF` is `refs/pull/<n>/merge`) and nothing
+else; a new test covers the rule. Total 603, locally 602 passed and 1 skipped. The
+finding confirms OI-10: a merge through the web interface would write that address into
+`main` unless the account keeps its address private.
+
+The push run 48125059350 on `d09fdff` (before this change) ended with 7 jobs passed and
+2 macOS jobs cancelled by the runner infrastructure; the pull-request run 48125077772 on
+the same commit passed 9/9. That push trigger no longer exists for feature branches.
+
 The extended scanner found one real hit while it was being written: a literal noreply
 address in the new test itself. It is now assembled at runtime.
 

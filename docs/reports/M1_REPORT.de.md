@@ -20,7 +20,7 @@ AC-M1-09 (CI) ist in Abschnitt 10 belegt.
 | `ruff check .` | bestanden |
 | `ruff format --check .` | bestanden |
 | `mypy` (strict, `src` + `tests`) | keine Fehler in 30 Dateien |
-| `pytest --cov --cov-fail-under=85` | 601 bestanden, 1 übersprungen, 0 fehlgeschlagen (Stand nach den Zusatzanforderungen, Abschnitt 2) |
+| `pytest --cov --cov-fail-under=85` | 602 bestanden, 1 übersprungen, 0 fehlgeschlagen (Stand nach den Zusatzanforderungen, Abschnitt 2) |
 | Coverage von `src/` (Zeilen + Zweige) | 98,41 % (Schwelle 85 %) |
 | Wheel in frischer Umgebung | installiert ohne weitere Pakete; `init`, `add`, `search`, `doctor`, `export` laufen |
 
@@ -68,7 +68,7 @@ Ein neuer Test schlägt sonst auf `main` fehl.
 | Export | JSON (`format_version` 1, vollständig und byte-identisch wiederholbar) und Markdown (lesbar, aktuelle Einträge) |
 | Import | JSON-Export in ein **neues** Projekt; vollständige Prüfung vor dem ersten Schreibzugriff |
 | Zustandsprüfung | `doctor`: Schema-Version, Integritätsprüfung, Fremdschlüssel, Suchindex gegen Datenbestand, Anzahl Einträge, Alter des letzten Schreibvorgangs; Exit-Code 1 bei Problemen |
-| Automatisierte Tests | 602 Tests in 14 Dateien, siehe Abschnitt 6 |
+| Automatisierte Tests | 603 Tests in 14 Dateien, siehe Abschnitt 6 |
 
 Bewusst **nicht** in M1 (spätere Meilensteine laut Masteranweisung): Sitzungen und
 Kontextpakete (M2), MCP und Tool-Anbindung (M3), Verknüpfungen, Code-Anker und Obsidian
@@ -119,7 +119,7 @@ den Wortschatz die Anwendung.
 | `test_no_network.py` | 16 | Socket-Sperre, Quelltextprüfung auf Netzwerk-, Prozess- und Ausführungsfunktionen |
 | `test_hostile_input.py` | 49 | SQL-, Markup- und Unicode-Grenzfälle, 10-MB-Text |
 | `test_package.py` | 8 | Version, keine Laufzeitabhängigkeiten |
-| `test_repository_hygiene.py` | 36 | Pflichtdokumente, keine Zugangsdaten, E-Mails, Rechnerpfade, Datenbankdateien; Prüfung der gesamten Git-Historie |
+| `test_repository_hygiene.py` | 37 | Pflichtdokumente, keine Zugangsdaten, E-Mails, Rechnerpfade, Datenbankdateien; Prüfung der gesamten Git-Historie |
 
 Sicherheitsprüfungen im Einzelnen:
 
@@ -198,7 +198,9 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 | `c28bafa` | Testsuite mit Golden Files, Nebenläufigkeit, Netzwerk-Sperre |
 | `aaf252a` | Actions per Commit-SHA, Coverage-Schwelle in der CI |
 | `4e378cb` | Dokumentation: ADRs 0015–0018, Architektur, Status, Testbericht, dieser Bericht |
-| folgender Commit | CI-Ergebnis des ersten Laufs in den Dokumenten festgehalten |
+| `d09fdff` | CI-Ergebnis des ersten Laufs in den Dokumenten festgehalten |
+| `2a957d1` | Zusatzanforderungen der M0-Abnahme: Trigger, Scanner, Historienprüfung, CI einmal je Änderung |
+| folgender Commit | Adress-Test lässt den Wegwerf-Merge-Commit von PR-Läufen aus |
 
 **CI-Lauf [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640)** auf `4e378cb` (Push): 9/9 Jobs erfolgreich im ersten Versuch, keine
 Wiederholung.
@@ -209,10 +211,17 @@ Wiederholung.
 | Windows | 581 bestanden, 98,55 % | 581 bestanden, 98,55 % | 581 bestanden, 98,55 % |
 | macOS | 581 bestanden, 99,03 % | 581 bestanden, 99,03 % | 581 bestanden, 99,03 % |
 
+Die Tabelle zeigt den Stand `4e378cb`. Der erste Lauf nach den Zusatzanforderungen
+(48126745812 auf `2a957d1`) schlug fehl: Der neue Adress-Test meldete den Merge-Commit,
+den GitHub nur für PR-Läufe erzeugt und mit der Hauptadresse des Kontos versieht. Der
+Test lässt jetzt genau diesen Commit aus; die Prüfung der echten Historie ist unverändert.
+Das Ergebnis des Folgelaufs steht im Pull Request.
+
 SQLite-Versionen in der Matrix: 3.45.1 bis 3.50.4, alle mit FTS5.
 
 ## 11. Nächste Schritte
 
-1. Unabhängige Abnahme von M1 und Übermittlung der Zusatzanforderungen (OI-19).
-2. Merge des M1-Pull-Requests nur nach ausdrücklicher Freigabe.
-3. M2: Sitzungen, Übergaben, Entscheidungslog, deterministische Kontextpakete.
+1. Unabhängige Abnahme von M1.
+2. Vor dem Merge: auf GitHub „Keep my email addresses private" aktivieren (OI-10).
+3. Merge des M1-Pull-Requests nur nach ausdrücklicher Freigabe.
+4. M2: Sitzungen, Übergaben, Entscheidungslog, deterministische Kontextpakete.
