@@ -19,7 +19,7 @@ All notable changes are documented here. Format based on
   concurrent write can no longer produce an entry with the tags or history of a newer
   version.
 
-### Added (M1, 2026-12-08, branch `feature/m1-core`)
+### Added (M1, 2026-12-08, merged with PR #2)
 - Schema v1 frozen (`schema/v1.sql`), ordered migrations, optional FTS5 index in its own
   script (`schema/v1_fts.sql`); databases from a newer tool version are refused.
 - Project management: `init` (with `--force`, which keeps the old database as a backup

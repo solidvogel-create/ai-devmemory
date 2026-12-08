@@ -1,16 +1,16 @@
 # Project status
 
-**Updated:** 2026-12-08 · **Active milestone:** M1 implemented, awaiting review ·
-**Branch:** `feature/m1-core` (based on `main` at `a91d5bf`) · **Version:** 0.1.0.dev0
+**Updated:** 2026-12-08 · **Active milestone:** M1 merged; M2 not started ·
+**Branch:** `main` at `1b2825c` · **Version:** 0.1.0.dev0
 
 ## Summary
 
 M0 is merged ([PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1), merge
-commit `a91d5bf`). M1 (functional core) is implemented on `feature/m1-core`: a
-command-line tool that stores, changes, searches, exports and imports typed project
-records in one SQLite file per project and reports its own health. M1 is **not merged**;
-that needs the maintainer's review. Sessions, context packs and the MCP adapter do not
-exist yet (M2, M3).
+commit `a91d5bf`). M1 (functional core) is merged ([PR #2](https://github.com/solidvogel-create/ai-devmemory/pull/2), merge commit
+`1b2825c`, 2026-12-08, after the maintainer's approval): a command-line tool that
+stores, changes, searches, exports and imports typed project records in one SQLite file
+per project and reports its own health. Sessions, context packs and the MCP adapter do
+not exist yet (M2, M3).
 
 ## M1 acceptance criteria
 
@@ -24,7 +24,7 @@ exist yet (M2, M3).
 | AC-M1-06 suite runs with sockets blocked | ✅ | `tests/conftest.py`, `tests/test_no_network.py` |
 | AC-M1-07 `doctor` with exit code on problems | ✅ | `tests/test_doctor.py`, `tests/test_cli.py` |
 | AC-M1-08 coverage ≥ 85 %, Ruff and mypy clean | ✅ | 98 % locally, TEST_REPORT run M1-1 |
-| AC-M1-09 CI green on 9 OS/Python combinations | ✅ | run [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640) on `4e378cb`: 9/9 green, 581 passed in every job |
+| AC-M1-09 CI green on 9 OS/Python combinations | ✅ | run [48146684943](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48146684943) on `main` at `1b2825c`: 9/9 green on the first attempt, 614 passed in every job |
 
 ## What exists
 
@@ -58,14 +58,13 @@ and fixed; details in [TEST_REPORT.md](TEST_REPORT.md), run M1-4, remaining limi
 
 ## Next step
 
-Independent acceptance review of M1, then merge of the M1 pull request. Before the
-merge: switch on "Keep my email addresses private" on GitHub (OI-10). After that M2
-(session and context engine), see
-[ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md#m2--session-and-context-engine).
+M2 (session and context engine), see
+[ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md#m2--session-and-context-engine). It
+starts only after the maintainer's approval, on a new feature branch from `main`.
 
 ## Resume hints for the next session (any tool)
 
-1. `git switch feature/m1-core` (or `main` once M1 is merged).
+1. `git switch main` and create a feature branch for the next piece of work.
 2. Activate `.venv`, run the quality gates from CONTRIBUTING.md.
 3. Read `docs/OPEN_ISSUES.md` and the M1 report in `docs/reports/M1_REPORT.de.md`.
 4. Do not merge, tag or publish without the maintainer's explicit approval.

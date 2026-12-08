@@ -2,8 +2,8 @@
 
 **Datum:** 2026-12-08 · **Meilenstein:** M1 (Functional Core) · **Branch:**
 `feature/m1-core` (Basis: `main` @ `a91d5bf`) · **Version:** 0.1.0.dev0 ·
-**Status:** umgesetzt, lokal geprüft, **nicht gemergt**. Git- und CI-Daten stehen in
-Abschnitt 10.
+**Status:** abgenommen und nach Freigabe **gemergt** (PR #2, Merge-Commit `1b2825c` auf
+`main`). Git- und CI-Daten stehen in Abschnitt 10.
 
 Dieser Bericht dient der unabhängigen Abnahme. Er nennt nur Prüfungen, die tatsächlich
 ausgeführt wurden; die Belege stehen in `docs/TEST_REPORT.md`.
@@ -54,6 +54,10 @@ sind es sieben. Ändern ließe sich das nur durch Umschreiben von `main` (Force-
 vorgesehen). Damit der Merge von PR #2 nicht einen achten erzeugt, sollte vorher in den
 GitHub-E-Mail-Einstellungen „Keep my email addresses private" aktiviert werden (OI-10).
 Ein neuer Test schlägt sonst auf `main` fehl.
+
+**Erledigt:** Die Einstellung wurde laut Maintainer aktiviert. PR #2 wurde zusätzlich
+lokal mit der noreply-Identität gemergt; der Merge-Commit `1b2825c` trägt keine private
+Adresse, es blieb bei sieben.
 
 ## 2a. Befunde der ergänzenden statischen Codeprüfung (M1-R01 bis M1-R04)
 
@@ -202,8 +206,9 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 ## 10. Git-Status und GitHub-Links
 
 - Repository: https://github.com/solidvogel-create/ai-devmemory
-- Branch `feature/m1-core`, Basis `main` @ `a91d5bf` (Merge von PR #1). Kein Force-Push,
-  kein Merge von M1.
+- Branch `feature/m1-core`, Basis `main` @ `a91d5bf` (Merge von PR #1). Kein Force-Push.
+- Merge nach ausdrücklicher Freigabe: lokal mit `git merge --no-ff`, Merge-Commit
+  `1b2825c`, Dateistand identisch mit `d0d8000`.
 - Pull Request gegen `main`: der zu diesem Branch gehörende PR (#2) in der PR-Liste des
   Repositorys; er zeigt auch die CI-Ergebnisse späterer Commits.
 
@@ -218,7 +223,8 @@ nicht umgangen; die Testdaten verwenden jetzt neutrale Platzhalter mit gleicher 
 | `2a957d1` | Zusatzanforderungen der M0-Abnahme: Trigger, Scanner, Historienprüfung, CI einmal je Änderung |
 | `297852a` | Adress-Test lässt den Wegwerf-Merge-Commit von PR-Läufen aus |
 | `9c42dc9` | Tests, die die vier Befunde der Codeprüfung reproduzieren (noch ohne Korrektur) |
-| folgender Commit | Korrekturen zu M1-R01 bis M1-R04 mit Dokumentation |
+| `d0d8000` | Korrekturen zu M1-R01 bis M1-R04 mit Dokumentation |
+| `1b2825c` | Merge von PR #2 nach `main` |
 
 **CI-Lauf [48123837640](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48123837640)** auf `4e378cb` (Push): 9/9 Jobs erfolgreich im ersten Versuch, keine
 Wiederholung.
@@ -238,11 +244,15 @@ auf `297852a`: 9/9 Jobs erfolgreich, je 603 bestanden, Abdeckung 99,03 % (Ubuntu
 und 98,55 % (Windows). Ein macOS-Job wurde im ersten Versuch von GitHub mangels Runner
 abgebrochen, bevor er startete; nur dieser Job wurde wiederholt.
 
+Nach den Korrekturen der Codeprüfung: Lauf [48141259713](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48141259713) auf
+`d0d8000` 9/9 erfolgreich, je 614 bestanden (ein macOS-Job mangels Runner wiederholt).
+Nach dem Merge: Lauf [48146684943](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48146684943) auf `main` @ `1b2825c` 9/9
+erfolgreich im ersten Versuch, je 614 bestanden, Abdeckung 99,05 % (Ubuntu, macOS) und
+98,98 % (Windows).
+
 SQLite-Versionen in der Matrix: 3.45.1 bis 3.50.4, alle mit FTS5.
 
 ## 11. Nächste Schritte
 
-1. Unabhängige Abnahme von M1.
-2. Vor dem Merge: auf GitHub „Keep my email addresses private" aktivieren (OI-10).
-3. Merge des M1-Pull-Requests nur nach ausdrücklicher Freigabe.
-4. M2: Sitzungen, Übergaben, Entscheidungslog, deterministische Kontextpakete.
+1. M1 ist abgenommen und gemergt.
+2. M2 beginnt erst nach ausdrücklicher Freigabe: Sitzungen, Übergaben, Entscheidungslog, deterministische Kontextpakete.

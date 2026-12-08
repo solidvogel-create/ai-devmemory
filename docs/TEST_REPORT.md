@@ -240,6 +240,20 @@ need symlink rights), coverage 98 %. Total 614 tests, 11 of them new in
 error: a database in use is now a conflict, and a database without a project row is
 refused when it is opened, not at the first read.
 
+**CI after the fix:** pull-request run [48141259713](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48141259713) on `d0d8000`:
+9/9 jobs passed, **614 passed** and none skipped in every job, coverage 99.05 % (Ubuntu,
+macOS) and 98.98 % (Windows). Attempt 1 passed 8 jobs; `macos-latest / Python 3.13` was
+cancelled before it started (no runner available) and only that job was run again.
+
+## Run M1-5, 2026-12-08: `main` after the M1 merge
+
+PR #2 was merged locally with `git merge --no-ff` after the maintainer's approval and
+pushed without force: merge commit `1b2825c`, author and committer are the GitHub
+noreply address, tree identical to `d0d8000`. Push run [48146684943](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48146684943)
+on `main`: 9/9 jobs passed on the first attempt, **614 passed** in every job, coverage
+99.05 % (Ubuntu, macOS) and 98.98 % (Windows). The history check
+(`test_no_new_commit_exposes_a_personal_address`) passed with the new merge commit.
+
 ## Not run in M0
 
 | Check | Reason |
