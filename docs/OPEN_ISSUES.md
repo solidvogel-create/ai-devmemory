@@ -7,7 +7,7 @@ Updated: 2026-12-08 (end of M0). IDs are stable; closed items stay with their re
 | ID | Question | Recommendation | Blocking |
 |---|---|---|---|
 | OI-10 | **Commit author e-mail.** ✅ Resolved 2026-12-08: the maintainer chose the GitHub noreply address. The repository-local Git identity uses it, and all unpushed M0 commits were rewritten with it. Remaining: the 6 commits already on `origin/main` still carry the personal address; changing them would require a force-push to `main` (not planned). | Optional: enable "Block command line pushes that expose my email" in GitHub e-mail settings | – |
-| OI-11 | Push `feature/m0-foundation` and open a PR? | Yes, after review; needed for the first CI run (AC-M0-11, AC-M1-09) | M1 CI |
+| OI-11 | Push `feature/m0-foundation` and open a PR | ✅ Resolved 2026-12-08: pushed after approval; CI 9/9 green; [PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1) open. Merge only after the independent M0 acceptance review | Merge |
 | OI-12 | Enable GitHub private vulnerability reporting | Yes (repository settings) | No |
 
 ## Open technical questions
@@ -34,9 +34,10 @@ Updated: 2026-12-08 (end of M0). IDs are stable; closed items stay with their re
 
 - Only `--version` and `env` exist; there is no memory functionality yet.
 - The schema is a **draft**; M1 may still change it (then it gets frozen and versioned).
-- CI has **never run**: the workflow file exists, but nothing was pushed.
-- Tests ran on one machine only (Windows 11, Python 3.13.17, SQLite 3.50.4).
-  Python 3.11/3.12, Linux and macOS are untested.
+- CI ran once (9/9 green). The LIKE fallback for SQLite builds without FTS5 is untested
+  because every runner ships FTS5 (implementation and tests in M1).
+- The CI workflow triggers on both `push` to `feature/**` and `pull_request`, so PR
+  updates run the matrix twice. Acceptable for now; revisit with OI-08.
 - Competitive analysis: some claims rely on secondary sources (marked S/n/v).
 
 ## Environment issues during M0 (not project defects)

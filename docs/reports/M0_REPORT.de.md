@@ -1,6 +1,7 @@
 # AI DevMemory: M0-Abschlussbericht
 
-**Datum:** 2026-12-08 · **Branch:** `feature/m0-foundation` (nur lokal) ·
+**Datum:** 2026-12-08 · **Branch:** [`feature/m0-foundation`](https://github.com/solidvogel-create/ai-devmemory/tree/feature/m0-foundation) ·
+**Pull Request:** [#1](https://github.com/solidvogel-create/ai-devmemory/pull/1) (offen, nicht gemergt) ·
 **Basis:** `main` @ `b2e3fc0` · **Bearbeitung:** Claude Code (Claude Opus 5.5) im Auftrag
 des Maintainers · **Zweck:** unabhängige Prüfung (z. B. durch ChatGPT)
 
@@ -29,7 +30,9 @@ oder einen Befehl. Was nicht ausgeführt wurde, steht ausdrücklich unter „Nic
    CI-Workflow und `.gitattributes`.
 8. **Teststrategie und Abnahmekriterien** für M0–M6.
 9. **Kritische Selbstprüfung** (Abschnitt 9) mit drei Korrekturen.
-10. **Fünf lokale Commits.** Kein Push, kein Merge, keine Veröffentlichung.
+10. **Commits und Veröffentlichung.** Zunächst nur lokal committet. Nach Freigabe auf die
+    GitHub-noreply-Adresse umgestellt, gepusht, CI geprüft (9/9 grün) und Pull Request #1
+    gegen `main` erstellt. Kein Merge, kein Force-Push, kein Release.
 
 ## 2. Konkurrenzanalyse (Kurzfassung)
 
@@ -128,11 +131,24 @@ Umgebung: Windows 11, CPython 3.13.17, SQLite 3.50.4. Details stehen in
 | Coverage `src/` | 94 % |
 | Wheel-Installation in einer frischen venv | erfolgreich, keine weiteren Pakete, `env`-Exitcode 0, Schema im Wheel enthalten |
 
+**GitHub Actions** ([Lauf 48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848), Commit `31ea5ec`):
+beim ersten Versuch **9/9 Jobs grün**, keine Korrekturen nötig. Jeder Job führte Installation,
+`env`, Ruff, Ruff-Format, Mypy und Pytest aus.
+
+| Betriebssystem | Python 3.11 | Python 3.12 | Python 3.13 |
+|---|---|---|---|
+| ubuntu-latest | 79 bestanden (SQLite 3.46.1) | 79 bestanden (3.46.1) | 79 bestanden (3.46.1) |
+| windows-latest | 79 bestanden (SQLite 3.45.1) | 79 bestanden (3.49.1) | 79 bestanden (3.50.4) |
+| macos-latest | 79 bestanden (SQLite 3.45.1) | 79 bestanden (3.49.1) | 79 bestanden (3.50.4) |
+
+FTS5 war auf allen Runnern verfügbar. Nach der CI wurden die lokalen Prüfungen wiederholt,
+alle grün.
+
 **Nicht ausgeführt:**
-- GitHub-Actions-Matrix: braucht einen Push.
-- Python 3.11 und 3.12.
-- Linux und macOS.
-- YAML-Validierung der CI-Datei.
+- LIKE-Fallback ohne FTS5: Er wird erst in M1 implementiert, und kein Runner hat ein
+  SQLite ohne FTS5.
+- Formale YAML-Validierung der CI-Datei. Indirekt belegt, weil GitHub den Workflow
+  angenommen und ausgeführt hat.
 
 ## 7. Risiken
 
@@ -143,7 +159,8 @@ Umgebung: Windows 11, CPython 3.13.17, SQLite 3.50.4. Details stehen in
 - **Prompt-Injection** über gespeicherte Inhalte lässt sich nur verringern, nicht
   vollständig verhindern.
 - **SHA-256** erkennt Beschädigung, aber keine gezielte Manipulation (OI-06).
-- **Plattformen:** Nur Windows und Python 3.13 sind tatsächlich getestet.
+- **Plattformen:** Alle drei Betriebssysteme mit Python 3.11–3.13 sind in der CI
+  getestet. Lokal getestet ist nur Windows mit Python 3.13.
 - **Rechercheaktualität:** Ein Teil der Angaben beruht nur auf Sekundärquellen, zum
   Beispiel „Cursor → Grok Build“.
 
@@ -153,7 +170,8 @@ Umgebung: Windows 11, CPython 3.13.17, SQLite 3.50.4. Details stehen in
 - **OI-10 (erledigt):** Die lokalen M0-Commits wurden auf die GitHub-noreply-Adresse
   umgeschrieben. Die 6 Commits, die schon auf `origin/main` liegen, behalten die alte
   Adresse; sie zu ändern, würde einen Force-Push auf `main` erfordern.
-- **OI-11:** Push und Pull Request für den ersten CI-Lauf.
+- **OI-11 (erledigt):** Gepusht, CI grün, [PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1) offen. Gemergt wird erst
+  nach der unabhängigen Abnahme.
 - **OI-12:** Private Vulnerability Reporting aktivieren.
 
 **Technisch für M1:**
@@ -178,22 +196,36 @@ gehindert; er bleibt dort liegen. Auf das Repository hat das alles keinen Einflu
 3. **ADR-Zählung:** Der Status nannte zunächst 9 angenommene und 5 vorgeschlagene ADRs;
    richtig sind 10 und 4. Korrigiert.
 
-## 10. Git-Status
+## 10. Git-Status und GitHub-Links
 
-```
-Branch feature/m0-foundation (lokal, kein Upstream), Arbeitsbaum sauber.
-origin hat nur main @ b2e3fc0, also wurde nichts gepusht.
-Lokale Commits über origin/main hinaus: 7 (fünf Arbeitscommits, dieser Bericht und die
-Umstellung auf die noreply-Adresse). Alle mit Autor und Committer
-<ID>+solidvogel-create@users.noreply.github.com.
-```
+- **Repository:** https://github.com/solidvogel-create/ai-devmemory
+- **Branch:** [`feature/m0-foundation`](https://github.com/solidvogel-create/ai-devmemory/tree/feature/m0-foundation), basiert auf
+  `main` @ [`b2e3fc0`](https://github.com/solidvogel-create/ai-devmemory/commit/b2e3fc0). `main` ist unverändert.
+- **Pull Request:** [#1 „M0: analysis, architecture and project foundation“](https://github.com/solidvogel-create/ai-devmemory/pull/1),
+  Status offen, mergeable, nicht gemergt.
+- **CI:** [Lauf 48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848) auf `31ea5ec`, 9/9 grün.
+- **Autor und Committer** aller M0-Commits: GitHub-noreply-Adresse.
 
-Prüfbefehl: `git log --oneline origin/main..feature/m0-foundation`
+| Commit | Nachricht |
+|---|---|
+| [`73b3a96`](https://github.com/solidvogel-create/ai-devmemory/commit/73b3a96) | Add package skeleton, draft schema v1 and validation tests |
+| [`915e93d`](https://github.com/solidvogel-create/ai-devmemory/commit/915e93d) | Document competitive analysis, ADRs, architecture and threat model |
+| [`e75cb4d`](https://github.com/solidvogel-create/ai-devmemory/commit/e75cb4d) | Align roadmap with milestones M0-M6 and define acceptance criteria |
+| [`7ab1453`](https://github.com/solidvogel-create/ai-devmemory/commit/7ab1453) | Add agent guides, CI workflow and expand project documents |
+| [`1e7e24d`](https://github.com/solidvogel-create/ai-devmemory/commit/1e7e24d) | Add repository hygiene tests and M0 status, test report and open issues |
+| [`a555849`](https://github.com/solidvogel-create/ai-devmemory/commit/a555849) | Add M0 completion report (German) for independent review |
+| [`31ea5ec`](https://github.com/solidvogel-create/ai-devmemory/commit/31ea5ec) | Record switch to GitHub noreply commit address (OI-10) |
+
+Nach diesen sieben Commits folgt ein letzter Dokumentations-Commit. Er trägt die
+CI-Ergebnisse und diese Links in den Bericht ein; seine eigene CI steht im PR.
+
+Prüfbefehle:
+`git log --oneline origin/main..origin/feature/m0-foundation` ·
+`gh run view 48075118848` · `gh pr view 1`
 
 ## 11. Konkreter Arbeitsauftrag für M1 (Functional Core)
 
-**Voraussetzung:** Freigabe von M0 durch den Maintainer und Entscheidung zu OI-10 und
-OI-11. Arbeiten auf `feature/m1-core`, abgezweigt von `feature/m0-foundation` (oder nach
+**Voraussetzung:** Abnahme von M0 und Merge von PR #1 durch den Maintainer. Arbeiten auf `feature/m1-core`, abgezweigt von `feature/m0-foundation` (oder nach
 dem Merge von `main`).
 
 1. **Schema einfrieren:** `v1_draft.sql` wird `v1.sql`. Dabei OI-17 lösen

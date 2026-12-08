@@ -16,7 +16,7 @@ All notable changes are documented here. Format based on
 - Documentation: architecture, competitive analysis, threat model, 14 ADRs, acceptance
   criteria M0–M6, test strategy, test report, project status, open issues, AGENTS.md,
   CLAUDE.md.
-- GitHub Actions CI definition (Windows/Linux/macOS × Python 3.11–3.13), not yet run.
+- GitHub Actions CI (Windows/Linux/macOS × Python 3.11–3.13); first run 9/9 green.
 - `.gitattributes` for LF line endings.
 
 ### Changed

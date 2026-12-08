@@ -33,11 +33,38 @@ The repository hygiene scan **did find a real issue** during M0: a synthetic e-m
 sample written literally into a test file. The sample is now assembled at runtime. This
 confirms that the scan has detection power and is not a test that always passes.
 
+## Run M0-2, 2026-12-08: GitHub Actions CI (first run)
+
+**Run:** [48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848)
+· **Commit:** `31ea5ec72230cd7332e7e33ebe271f0c011946f6` · **Trigger:** push of
+`feature/m0-foundation` · **Result: success, 9/9 jobs green on the first attempt (no fixes
+needed).** Every job ran `pip install -e ".[dev]"`, `ai-devmemory env`, `ruff check`,
+`ruff format --check`, `mypy` and `pytest`.
+
+| Job | Python | SQLite | FTS5 | pytest |
+|---|---|---|---|---|
+| ubuntu-latest | 3.11.18 | 3.46.1 | available | 79 passed |
+| ubuntu-latest | 3.12.16 | 3.46.1 | available | 79 passed |
+| ubuntu-latest | 3.13.18 | 3.46.1 | available | 79 passed |
+| windows-latest | 3.11.9 | 3.45.1 | available | 79 passed |
+| windows-latest | 3.12.10 | 3.49.1 | available | 79 passed |
+| windows-latest | 3.13.17 | 3.50.4 | available | 79 passed |
+| macos-latest | 3.11.9 | 3.45.1 | available | 79 passed |
+| macos-latest | 3.12.10 | 3.49.1 | available | 79 passed |
+| macos-latest | 3.13.17 | 3.50.4 | available | 79 passed |
+
+Values are taken from the job logs (`gh run view 48075118848 --log`). The LIKE fallback
+path for missing FTS5 could not be exercised, because every runner provides FTS5; it
+is covered by tests from M1 on (AC-M1-03).
+
+## Run M0-3, 2026-12-08: local gates repeated after CI
+
+Same environment as M0-1, on commit `31ea5ec`: `ruff check .` passed, `ruff format
+--check .` 28 files formatted, `mypy` no issues in 10 files, `pytest -q` 79 passed.
+
 ## Not run in M0
 
 | Check | Reason |
 |---|---|
-| GitHub Actions matrix (Linux, macOS, Windows × 3.11/3.12/3.13) | Requires a push; pushing needs explicit approval |
-| Python 3.11 and 3.12 | Not installed locally |
-| Linux and macOS | No such machine available in this session |
-| YAML schema validation of `.github/workflows/ci.yml` | No validator installed (would add a dependency); file reviewed manually |
+| YAML schema validation of `.github/workflows/ci.yml` | No validator installed; indirectly verified because GitHub accepted and executed the workflow |
+| LIKE search fallback (no FTS5) | Not implemented before M1; no runner without FTS5 |

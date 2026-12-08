@@ -1,7 +1,7 @@
 # Project status
 
 **Updated:** 2026-12-08 · **Active milestone:** M0 complete, awaiting review ·
-**Branch:** `feature/m0-foundation` (local only, not pushed) · **Version:** 0.0.1.dev0
+**Branch:** `feature/m0-foundation`, pushed; [PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1) open, not merged · **Version:** 0.0.1.dev0
 
 ## Summary
 
@@ -23,9 +23,9 @@ draft data model validated against SQLite, and complete design documentation. Th
 | AC-M0-08 no secrets/PII/DB files | ✅ | hygiene tests incl. detection self-check |
 | AC-M0-09 roadmap M0–M6 | ✅ | test |
 | AC-M0-10 local quality gates | ✅ | TEST_REPORT run M0-1 |
-| AC-M0-11 CI defined | ⚠️ defined, **not run** | needs push approval (OI-11) |
+| AC-M0-11 CI defined and green | ✅ | [run 48075118848](https://github.com/solidvogel-create/ai-devmemory/actions/runs/48075118848): 9/9 jobs green |
 | AC-M0-12 threat model | ✅ | 13 threats, 10 security requirements |
-| AC-M0-13 branch, local commits, no push | ✅ | `git log origin/main..HEAD` |
+| AC-M0-13 branch work, push only after approval, no merge | ✅ | pushed after approval; [PR #1](https://github.com/solidvogel-create/ai-devmemory/pull/1) open, not merged |
 
 ## What exists
 
@@ -34,7 +34,7 @@ draft data model validated against SQLite, and complete design documentation. Th
 | Package `ai_devmemory` | skeleton: `cli` (`--version`, `env`), `environment`, `schema` loader |
 | Data model | `schema/v1_draft.sql` (draft; frozen in M1) |
 | Tests | 79 passing, 94 % coverage of `src/` |
-| CI | workflow file only |
+| CI | GitHub Actions, 9/9 jobs green (Windows/Linux/macOS × 3.11–3.13) |
 | Docs | all mandatory files present and current |
 
 ## Next step
@@ -47,5 +47,5 @@ maintainer has reviewed M0.
 
 1. `git switch feature/m0-foundation` (or the M1 branch once created).
 2. Activate `.venv`, run the quality gates from CONTRIBUTING.md.
-3. Read `docs/OPEN_ISSUES.md`, especially OI-11 (push approval). Commits use the
+3. Read `docs/OPEN_ISSUES.md`. M0 acceptance review of PR #1 is pending. Commits use the
    GitHub noreply address configured in the repository-local Git config (OI-10).

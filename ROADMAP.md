@@ -5,7 +5,7 @@ Milestones follow the project's master brief. Acceptance criteria per milestone 
 [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md). Nothing is released yet.
 
 ## M0 — Analysis and foundation
-Status: **complete on branch `feature/m0-foundation` (local, not pushed), pending review.**
+Status: **complete on branch `feature/m0-foundation`, CI green, PR #1 open, pending acceptance review.**
 - Repository analysis, competitive analysis, license check, USP hypotheses.
 - Architecture, data model (draft schema v1, tested), threat model, ADRs.
 - Project structure, development environment, test strategy, CI definition.
