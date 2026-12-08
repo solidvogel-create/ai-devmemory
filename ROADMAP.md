@@ -11,7 +11,7 @@ Status: **complete, merged into `main` with PR #1.**
 - Project structure, development environment, test strategy, CI definition.
 
 ## M1 — Functional core
-Status: **implemented on branch `feature/m1-core`, pending acceptance review.**
+Status: **complete, merged into `main` with PR #2.**
 - SQLite database with schema v1 (frozen from the M0 draft) and migrations framework.
 - Project management (`init`, `projects`), entries for all kinds (`add/show/list/update/delete`).
 - Full-text search (FTS5, LIKE fallback).
